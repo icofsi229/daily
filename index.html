@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daily — Calorie &amp; Macro Tracker</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Daily" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21c4.4 0 8-3.6 8-8 0-3.2-1.8-6-4.5-7.3-.4 1.8-1.4 3.2-2.7 3.8C13.6 7 12.6 4.4 10 3 9.7 6 7 8 5.2 10.6 4.4 11.7 4 12.8 4 14c0 3.9 3.6 7 8 7z'/%3E%3C/svg%3E" />
   <meta name="description" content="A clean, responsive calorie counting and macro tracking app with daily logs, food database, custom foods, water and weight tracking, trends, and goal calculator." />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -1797,6 +1805,22 @@
             </div>
           </div>
 
+          <!-- Install on Phone Card -->
+          <div id="install-card" class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <h2 class="text-sm font-semibold">Install on Phone</h2>
+              <p id="install-status-text" class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                iPhone (Safari): tap <strong>Share</strong> → <strong>Add to Home Screen</strong>. Android (Chrome): tap <strong>⋮</strong> → <strong>Install app</strong>. Works offline.
+              </p>
+            </div>
+            <div class="shrink-0">
+              <button id="btn-install-app" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity whitespace-nowrap">
+                Install Daily
+              </button>
+              <span id="install-done-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-semibold tint-success text-[var(--success)]">Installed</span>
+            </div>
+          </div>
+
           <!-- Data Management Card -->
           <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-0.5">
@@ -1930,6 +1954,27 @@
             showToast('All logs cleared');
           }, 'Clear Logs');
         });
+
+        // Wire PWA install button if available
+        const installBtn = document.getElementById('btn-install-app');
+        const installBadge = document.getElementById('install-done-badge');
+        const installText = document.getElementById('install-status-text');
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone) {
+          installBadge.classList.remove('hidden');
+          installText.textContent = 'Daily is installed on this device and available offline.';
+        } else if (deferredInstallPrompt) {
+          installBtn.classList.remove('hidden');
+          installBtn.addEventListener('click', async () => {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+              showToast('Installing Daily to your home screen…');
+            }
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          });
+        }
       }
 
       // --- Mutations with Undo ---
@@ -2412,6 +2457,24 @@
           openFoodModal({ meal: suggestDefaultMeal(), mode: 'search' });
         }
       });
+
+      // PWA install prompt & offline service worker
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (ui.tab === 'goals') renderGoalsView();
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (ui.tab === 'goals') renderGoalsView();
+        showToast('Daily installed to your home screen');
+      });
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
 
       // Initial render
       renderAll();
