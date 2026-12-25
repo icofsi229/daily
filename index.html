@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily — Calorie &amp; Macro Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21c4.4 0 8-3.6 8-8 0-3.2-1.8-6-4.5-7.3-.4 1.8-1.4 3.2-2.7 3.8C13.6 7 12.6 4.4 10 3 9.7 6 7 8 5.2 10.6 4.4 11.7 4 12.8 4 14c0 3.9 3.6 7 8 7z'/%3E%3C/svg%3E" />
+  <meta name="description" content="A clean, responsive calorie counting and macro tracking app with daily logs, food database, custom foods, water and weight tracking, trends, and goal calculator." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f6f7f9;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #f1f3f6;
+      --card-border: #eceff3;
+      --border: #dfe3ea;
+      --foreground: #111827;
+      --muted-foreground: #6b7280;
+      --placeholder: #9ca3af;
+      --code-foreground: #1f2937;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #edf0f5;
+      --secondary-foreground: #1f2937;
+      --accent: #dbeafe;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #d97706;
+      --chart-3: #e11d48;
+      --chart-4: #0891b2;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f1115;
+        --content: #161920;
+        --card: #161920;
+        --sidebar: #12151b;
+        --card-border: #232833;
+        --border: #2c3340;
+        --foreground: #f3f4f6;
+        --muted-foreground: #9ca3af;
+        --placeholder: #6b7280;
+        --code-foreground: #e5e7eb;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #222733;
+        --secondary-foreground: #e5e7eb;
+        --accent: #1e3a5f;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+        --chart-1: #60a5fa;
+        --chart-2: #fbbf24;
+        --chart-3: #fb7185;
+        --chart-4: #22d3ee;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Smooth ring and progress transitions */
+    .ring-arc {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    .bar-fill {
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    /* Subtle themed tint helpers */
+    .tint-primary { background-color: color-mix(in srgb, var(--primary) 13%, transparent); }
+    .tint-success { background-color: color-mix(in srgb, var(--success) 14%, transparent); }
+    .tint-warning { background-color: color-mix(in srgb, var(--warning) 16%, transparent); }
+    .tint-error   { background-color: color-mix(in srgb, var(--error) 14%, transparent); }
+    .tint-c1      { background-color: color-mix(in srgb, var(--chart-1) 14%, transparent); }
+    .tint-c2      { background-color: color-mix(in srgb, var(--chart-2) 14%, transparent); }
+    .tint-c3      { background-color: color-mix(in srgb, var(--chart-3) 14%, transparent); }
+    .tint-c4      { background-color: color-mix(in srgb, var(--chart-4) 14%, transparent); }
+
+    /* Focus rings */
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Input styling */
+    .field {
+      background-color: var(--background);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 0.625rem;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field::placeholder { color: var(--placeholder); }
+    .field:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+    }
+
+    /* Custom subtle range slider */
+    input[type="range"].slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+    input[type="range"].slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Modal animation */
+    .modal-backdrop {
+      background-color: rgba(0, 0, 0, 0.48);
+      backdrop-filter: blur(3px);
+      animation: fadeIn 0.16s ease;
+    }
+    .modal-panel {
+      animation: slideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Hide scrollbar cleanly on horizontal tab strips */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Toast slide */
+    .toast-enter {
+      animation: toastIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hover subtle card elevation */
+    .interactive-row {
+      transition: background-color 0.14s ease;
+    }
+    .interactive-row:hover {
+      background-color: color-mix(in srgb, var(--foreground) 4%, transparent);
+    }
+
+    .nav-tab {
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .svg-label {
+      font-size: 12px;
+      fill: var(--muted-foreground);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20">
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-3 pb-3 mb-5 border-b border-[var(--border)]" style="background-color: color-mix(in srgb, var(--background) 92%, transparent); backdrop-filter: blur(10px);">
+      <div class="max-w-5xl mx-auto flex flex-col gap-3">
+        <!-- Top bar: Brand + Date + Quick Add -->
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 tint-primary" aria-hidden="true">
+              <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;">
+                <path d="M12 21c4.4 0 8-3.6 8-8 0-3.2-1.8-6-4.5-7.3-.4 1.8-1.4 3.2-2.7 3.8C13.6 7 12.6 4.4 10 3 9.7 6 7 8 5.2 10.6 4.4 11.7 4 12.8 4 14c0 3.9 3.6 7 8 7z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight truncate">Daily</h1>
+              <p class="text-xs text-[var(--muted-foreground)] hidden sm:block leading-tight">Calorie &amp; macro tracker</p>
+            </div>
+          </div>
+
+          <!-- Date navigator -->
+          <div class="flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5">
+            <button id="btn-prev-day" type="button" class="p-1.5 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" aria-label="Previous day" title="Previous day">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="btn-today-label" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium hover:bg-[var(--secondary)] transition-colors whitespace-nowrap tabular" title="Jump to today">
+              Today
+            </button>
+            <button id="btn-next-day" type="button" class="p-1.5 rounded-md hover:bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors" aria-label="Next day" title="Next day">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <!-- Primary CTA -->
+          <button id="btn-header-add" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98] transition shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add Food</span>
+          </button>
+        </div>
+
+        <!-- Primary Navigation Tabs -->
+        <nav class="flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Main navigation">
+          <button type="button" data-tab="log" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+            Daily Log
+          </button>
+          <button type="button" data-tab="foods" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            Food Database
+          </button>
+          <button type="button" data-tab="trends" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>
+            Trends
+          </button>
+          <button type="button" data-tab="goals" class="nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+            Goals &amp; Settings
+          </button>
+          <span class="hidden md:inline-block ml-auto text-xs text-[var(--muted-foreground)] whitespace-nowrap">Press <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] font-mono text-xs">/</kbd> to log</span>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main id="app-main" class="space-y-5">
+      <!-- Views injected cleanly by render() -->
+      <section id="view-log" class="space-y-5"></section>
+      <section id="view-foods" class="space-y-5 hidden"></section>
+      <section id="view-trends" class="space-y-5 hidden"></section>
+      <section id="view-goals" class="space-y-5 hidden"></section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Food Modal -->
+  <div id="food-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="food-modal-title">
+    <div class="modal-panel w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[var(--border)] shrink-0">
+        <h2 id="food-modal-title" class="text-sm font-semibold">Add Food</h2>
+        <button id="food-modal-close" type="button" class="p-1.5 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Modal mode tabs (hidden when editing existing entry) -->
+      <div id="food-modal-tabs" class="flex gap-1 px-5 pt-3 pb-2 border-b border-[var(--card-border)] shrink-0 overflow-x-auto no-scrollbar">
+        <button type="button" data-mtab="search" class="px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap">Search Foods</button>
+        <button type="button" data-mtab="quick" class="px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap">Quick / Custom</button>
+        <button type="button" data-mtab="recent" class="px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap">Recent</button>
+      </div>
+
+      <div id="food-modal-body" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (no native confirm/alert) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-panel w-full max-w-sm rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl p-5 space-y-4">
+      <div class="space-y-1">
+        <h2 id="confirm-title" class="text-sm font-semibold">Confirm action</h2>
+        <p id="confirm-message" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors">Cancel</button>
+        <button id="confirm-ok" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--error)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'daily_calorie_app_v1';
+      const LEGACY_STORAGE_KEY = 'nourish_calorie_app_v1';
+      const MEALS = [
+        { id: 'breakfast', label: 'Breakfast', hint: 'Morning fuel' },
+        { id: 'lunch',     label: 'Lunch',     hint: 'Midday meal' },
+        { id: 'dinner',    label: 'Dinner',    hint: 'Evening meal' },
+        { id: 'snacks',    label: 'Snacks',    hint: 'Drinks & bites' }
+      ];
+
+      const FOOD_CATEGORIES = ['All', 'Protein', 'Grains', 'Fruits & Veg', 'Dairy', 'Snacks', 'Drinks', 'Custom'];
+
+      // Curated built-in food library (per serving)
+      const BUILTIN_FOODS = [
+        // Protein
+        { id: 'f_eggs', name: 'Scrambled Eggs', category: 'Protein', serving: '2 large eggs', cal: 182, protein: 12, carbs: 2, fat: 14 },
+        { id: 'f_boiled_egg', name: 'Hard-Boiled Egg', category: 'Protein', serving: '1 large egg', cal: 78, protein: 6, carbs: 1, fat: 5 },
+        { id: 'f_egg_whites', name: 'Liquid Egg Whites', category: 'Protein', serving: '1/2 cup (122 g)', cal: 63, protein: 13, carbs: 1, fat: 0 },
+        { id: 'f_chicken', name: 'Grilled Chicken Breast', category: 'Protein', serving: '4 oz (113 g)', cal: 187, protein: 35, carbs: 0, fat: 4 },
+        { id: 'f_turkey', name: 'Roasted Turkey Breast', category: 'Protein', serving: '4 oz (113 g)', cal: 166, protein: 34, carbs: 0, fat: 3 },
+        { id: 'f_salmon', name: 'Baked Salmon Fillet', category: 'Protein', serving: '5 oz (142 g)', cal: 292, protein: 31, carbs: 0, fat: 18 },
+        { id: 'f_tuna', name: 'Canned Tuna in Water', category: 'Protein', serving: '1 can (142 g)', cal: 120, protein: 27, carbs: 0, fat: 1 },
+        { id: 'f_shrimp', name: 'Cooked Shrimp', category: 'Protein', serving: '4 oz (113 g)', cal: 112, protein: 24, carbs: 0, fat: 1 },
+        { id: 'f_steak', name: 'Sirloin Steak, Lean', category: 'Protein', serving: '5 oz (142 g)', cal: 258, protein: 38, carbs: 0, fat: 11 },
+        { id: 'f_ground_beef', name: 'Ground Beef (90/10)', category: 'Protein', serving: '4 oz cooked', cal: 242, protein: 30, carbs: 0, fat: 13 },
+        { id: 'f_tofu', name: 'Firm Tofu, Pan-Seared', category: 'Protein', serving: '4 oz (113 g)', cal: 120, protein: 13, carbs: 3, fat: 7 },
+        { id: 'f_tempeh', name: 'Tempeh', category: 'Protein', serving: '3 oz (85 g)', cal: 160, protein: 16, carbs: 8, fat: 9 },
+        { id: 'f_black_beans', name: 'Black Beans, Cooked', category: 'Protein', serving: '1/2 cup (86 g)', cal: 114, protein: 8, carbs: 20, fat: 0.5 },
+        { id: 'f_chickpeas', name: 'Chickpeas, Cooked', category: 'Protein', serving: '1/2 cup (82 g)', cal: 134, protein: 7, carbs: 22, fat: 2 },
+        { id: 'f_whey', name: 'Whey Protein Shake', category: 'Protein', serving: '1 scoop (30 g)', cal: 120, protein: 24, carbs: 3, fat: 1.5 },
+
+        // Grains
+        { id: 'f_oatmeal', name: 'Rolled Oats, Cooked', category: 'Grains', serving: '1 cup (234 g)', cal: 166, protein: 6, carbs: 28, fat: 3.5 },
+        { id: 'f_sourdough', name: 'Sourdough Bread', category: 'Grains', serving: '1 slice (50 g)', cal: 130, protein: 5, carbs: 25, fat: 1 },
+        { id: 'f_ww_toast', name: 'Whole Wheat Toast', category: 'Grains', serving: '1 slice (35 g)', cal: 92, protein: 4, carbs: 16, fat: 1.5 },
+        { id: 'f_brown_rice', name: 'Brown Rice, Cooked', category: 'Grains', serving: '1 cup (195 g)', cal: 216, protein: 5, carbs: 45, fat: 1.8 },
+        { id: 'f_white_rice', name: 'Jasmine Rice, Cooked', category: 'Grains', serving: '1 cup (158 g)', cal: 205, protein: 4, carbs: 45, fat: 0.4 },
+        { id: 'f_quinoa', name: 'Quinoa, Cooked', category: 'Grains', serving: '1 cup (185 g)', cal: 222, protein: 8, carbs: 39, fat: 3.5 },
+        { id: 'f_pasta', name: 'Whole Wheat Pasta', category: 'Grains', serving: '1 cup cooked', cal: 174, protein: 7, carbs: 37, fat: 1 },
+        { id: 'f_tortilla', name: 'Whole Wheat Tortilla', category: 'Grains', serving: '1 medium (45 g)', cal: 130, protein: 4, carbs: 22, fat: 3 },
+        { id: 'f_bagel', name: 'Plain Bagel', category: 'Grains', serving: '1 bagel (105 g)', cal: 277, protein: 11, carbs: 55, fat: 1.5 },
+        { id: 'f_granola', name: 'Granola', category: 'Grains', serving: '1/3 cup (35 g)', cal: 155, protein: 4, carbs: 22, fat: 6 },
+
+        // Fruits & Veg
+        { id: 'f_banana', name: 'Banana', category: 'Fruits & Veg', serving: '1 medium (118 g)', cal: 105, protein: 1.3, carbs: 27, fat: 0.4 },
+        { id: 'f_apple', name: 'Apple', category: 'Fruits & Veg', serving: '1 medium (182 g)', cal: 95, protein: 0.5, carbs: 25, fat: 0.3 },
+        { id: 'f_blueberries', name: 'Blueberries', category: 'Fruits & Veg', serving: '1 cup (148 g)', cal: 84, protein: 1.1, carbs: 21, fat: 0.5 },
+        { id: 'f_strawberries', name: 'Strawberries', category: 'Fruits & Veg', serving: '1 cup (152 g)', cal: 49, protein: 1, carbs: 12, fat: 0.5 },
+        { id: 'f_orange', name: 'Orange', category: 'Fruits & Veg', serving: '1 medium (131 g)', cal: 62, protein: 1.2, carbs: 15, fat: 0.2 },
+        { id: 'f_avocado', name: 'Avocado', category: 'Fruits & Veg', serving: '1/2 medium (75 g)', cal: 120, protein: 1.5, carbs: 6, fat: 11 },
+        { id: 'f_sweet_potato', name: 'Roasted Sweet Potato', category: 'Fruits & Veg', serving: '1 medium (150 g)', cal: 135, protein: 2.5, carbs: 31, fat: 0.2 },
+        { id: 'f_broccoli', name: 'Steamed Broccoli', category: 'Fruits & Veg', serving: '1 cup (156 g)', cal: 55, protein: 3.7, carbs: 11, fat: 0.6 },
+        { id: 'f_spinach', name: 'Mixed Greens & Spinach', category: 'Fruits & Veg', serving: '2 cups (60 g)', cal: 15, protein: 1.5, carbs: 2, fat: 0.2 },
+        { id: 'f_tomato', name: 'Cherry Tomatoes', category: 'Fruits & Veg', serving: '1 cup (149 g)', cal: 27, protein: 1.3, carbs: 6, fat: 0.3 },
+        { id: 'f_carrots', name: 'Baby Carrots', category: 'Fruits & Veg', serving: '10 carrots (100 g)', cal: 35, protein: 0.6, carbs: 8, fat: 0.1 },
+        { id: 'f_bell_pepper', name: 'Roasted Bell Pepper', category: 'Fruits & Veg', serving: '1 medium', cal: 37, protein: 1, carbs: 7, fat: 0.4 },
+        { id: 'f_asparagus', name: 'Grilled Asparagus', category: 'Fruits & Veg', serving: '6 spears (90 g)', cal: 20, protein: 2.2, carbs: 4, fat: 0.2 },
+
+        // Dairy
+        { id: 'f_greek_yogurt', name: 'Greek Yogurt (Plain 2%)', category: 'Dairy', serving: '1 cup (227 g)', cal: 150, protein: 20, carbs: 8, fat: 4 },
+        { id: 'f_cottage_cheese', name: 'Cottage Cheese (2%)', category: 'Dairy', serving: '1/2 cup (113 g)', cal: 92, protein: 12, carbs: 5, fat: 2.5 },
+        { id: 'f_milk_whole', name: 'Whole Milk', category: 'Dairy', serving: '1 cup (244 g)', cal: 149, protein: 8, carbs: 12, fat: 8 },
+        { id: 'f_milk_skim', name: '2% Milk', category: 'Dairy', serving: '1 cup (244 g)', cal: 122, protein: 8, carbs: 12, fat: 5 },
+        { id: 'f_cheddar', name: 'Cheddar Cheese', category: 'Dairy', serving: '1 oz (28 g)', cal: 114, protein: 7, carbs: 0.4, fat: 9.4 },
+        { id: 'f_mozzarella', name: 'Part-Skim Mozzarella', category: 'Dairy', serving: '1 oz (28 g)', cal: 72, protein: 7, carbs: 1, fat: 4.5 },
+        { id: 'f_feta', name: 'Feta Cheese', category: 'Dairy', serving: '1 oz (28 g)', cal: 75, protein: 4, carbs: 1, fat: 6 },
+        { id: 'f_butter', name: 'Butter', category: 'Dairy', serving: '1 tbsp (14 g)', cal: 102, protein: 0.1, carbs: 0, fat: 11.5 },
+
+        // Snacks & Fats
+        { id: 'f_almonds', name: 'Roasted Almonds', category: 'Snacks', serving: '1 oz (28 g)', cal: 164, protein: 6, carbs: 6, fat: 14 },
+        { id: 'f_walnuts', name: 'Walnuts', category: 'Snacks', serving: '1 oz (28 g)', cal: 185, protein: 4, carbs: 4, fat: 18 },
+        { id: 'f_peanut_butter', name: 'Peanut Butter', category: 'Snacks', serving: '2 tbsp (32 g)', cal: 188, protein: 8, carbs: 7, fat: 16 },
+        { id: 'f_hummus', name: 'Hummus', category: 'Snacks', serving: '2 tbsp (30 g)', cal: 70, protein: 2, carbs: 6, fat: 4.5 },
+        { id: 'f_dark_choc', name: 'Dark Chocolate (70%)', category: 'Snacks', serving: '1 oz (28 g)', cal: 170, protein: 2, carbs: 13, fat: 12 },
+        { id: 'f_rice_cakes', name: 'Plain Rice Cakes', category: 'Snacks', serving: '2 cakes (18 g)', cal: 70, protein: 1.5, carbs: 15, fat: 0.5 },
+        { id: 'f_olive_oil', name: 'Extra Virgin Olive Oil', category: 'Snacks', serving: '1 tbsp (14 g)', cal: 119, protein: 0, carbs: 0, fat: 13.5 },
+        { id: 'f_popcorn', name: 'Air-Popped Popcorn', category: 'Snacks', serving: '3 cups (24 g)', cal: 93, protein: 3, carbs: 19, fat: 1 },
+        { id: 'f_protein_bar', name: 'Protein Bar', category: 'Snacks', serving: '1 bar (60 g)', cal: 210, protein: 20, carbs: 22, fat: 7 },
+        { id: 'f_honey', name: 'Honey', category: 'Snacks', serving: '1 tbsp (21 g)', cal: 64, protein: 0, carbs: 17, fat: 0 },
+
+        // Drinks
+        { id: 'f_black_coffee', name: 'Black Coffee', category: 'Drinks', serving: '1 cup (240 ml)', cal: 2, protein: 0, carbs: 0, fat: 0 },
+        { id: 'f_latte', name: 'Caffe Latte (2% Milk)', category: 'Drinks', serving: '12 oz (355 ml)', cal: 150, protein: 10, carbs: 14, fat: 6 },
+        { id: 'f_oat_latte', name: 'Iced Oat Milk Latte', category: 'Drinks', serving: '12 oz (355 ml)', cal: 140, protein: 3, carbs: 19, fat: 6 },
+        { id: 'f_oj', name: 'Orange Juice', category: 'Drinks', serving: '1 cup (248 ml)', cal: 112, protein: 2, carbs: 26, fat: 0.5 },
+        { id: 'f_green_tea', name: 'Unsweetened Green Tea', category: 'Drinks', serving: '1 cup (240 ml)', cal: 0, protein: 0, carbs: 0, fat: 0 },
+        { id: 'f_smoothie', name: 'Berry Protein Smoothie', category: 'Drinks', serving: '16 oz bottle', cal: 260, protein: 22, carbs: 32, fat: 4 }
+      ];
+
+      const KG_TO_LB = 2.20462;
+
+      // --- Date Helpers (local timezone, YYYY-MM-DD) ---
+      function toDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(key, delta) {
+        const dt = parseDateKey(key);
+        dt.setDate(dt.getDate() + delta);
+        return toDateKey(dt);
+      }
+
+      function formatDateLabel(key) {
+        const today = toDateKey(new Date());
+        if (key === today) {
+          const dt = parseDateKey(key);
+          return `Today · ${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        }
+        if (key === addDays(today, -1)) return 'Yesterday';
+        if (key === addDays(today, 1)) return 'Tomorrow';
+        return parseDateKey(key).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+
+      function formatShortDay(key) {
+        return parseDateKey(key).toLocaleDateString('en-US', { weekday: 'short' });
+      }
+
+      function uid(prefix = 'id') {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      }
+
+      function round1(n) {
+        return Math.round((Number(n) || 0) * 10) / 10;
+      }
+
+      function num(n) {
+        return Math.round(Number(n) || 0);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- Seed realistic default data ---
+      function makeLogEntry(foodId, meal, servings = 1) {
+        const f = BUILTIN_FOODS.find(x => x.id === foodId);
+        return {
+          id: uid('entry'),
+          foodId: f.id,
+          name: f.name,
+          serving: f.serving,
+          servings,
+          meal,
+          cal: Math.round(f.cal * servings),
+          protein: round1(f.protein * servings),
+          carbs: round1(f.carbs * servings),
+          fat: round1(f.fat * servings),
+          baseCal: f.cal,
+          baseProtein: f.protein,
+          baseCarbs: f.carbs,
+          baseFat: f.fat
+        };
+      }
+
+      function buildSeedState() {
+        const today = toDateKey(new Date());
+        const logs = {};
+
+        // Today — realistic partial day so user sees progress & can add Dinner/Snacks
+        logs[today] = {
+          entries: [
+            makeLogEntry('f_greek_yogurt', 'breakfast', 1),
+            makeLogEntry('f_blueberries', 'breakfast', 0.75),
+            makeLogEntry('f_granola', 'breakfast', 1),
+            makeLogEntry('f_latte', 'breakfast', 1),
+            makeLogEntry('f_chicken', 'lunch', 1.25),
+            makeLogEntry('f_quinoa', 'lunch', 1),
+            makeLogEntry('f_broccoli', 'lunch', 1),
+            makeLogEntry('f_olive_oil', 'lunch', 0.5),
+            makeLogEntry('f_apple', 'snacks', 1),
+            makeLogEntry('f_peanut_butter', 'snacks', 0.5)
+          ],
+          water: 1250 // ml
+        };
+
+        // Past 6 days for rich Trends chart
+        const pastPatterns = [
+          { offset: -1, water: 2250, items: [['f_eggs', 'breakfast', 1], ['f_sourdough', 'breakfast', 2], ['f_avocado', 'breakfast', 0.5], ['f_salmon', 'lunch', 1], ['f_brown_rice', 'lunch', 1], ['f_asparagus', 'lunch', 1], ['f_steak', 'dinner', 1], ['f_sweet_potato', 'dinner', 1], ['f_spinach', 'dinner', 1], ['f_almonds', 'snacks', 1], ['f_banana', 'snacks', 1]] },
+          { offset: -2, water: 2000, items: [['f_oatmeal', 'breakfast', 1], ['f_banana', 'breakfast', 1], ['f_whey', 'breakfast', 1], ['f_turkey', 'lunch', 1.25], ['f_tortilla', 'lunch', 1], ['f_hummus', 'lunch', 1], ['f_chicken', 'dinner', 1.5], ['f_pasta', 'dinner', 1.25], ['f_tomato', 'dinner', 1], ['f_olive_oil', 'dinner', 1], ['f_dark_choc', 'snacks', 1]] },
+          { offset: -3, water: 1750, items: [['f_bagel', 'breakfast', 1], ['f_eggs', 'breakfast', 1], ['f_black_coffee', 'breakfast', 1], ['f_tofu', 'lunch', 1.5], ['f_white_rice', 'lunch', 1], ['f_broccoli', 'lunch', 1], ['f_salmon', 'dinner', 1.2], ['f_quinoa', 'dinner', 1], ['f_avocado', 'dinner', 0.5], ['f_cottage_cheese', 'snacks', 1], ['f_strawberries', 'snacks', 1]] },
+          { offset: -4, water: 2500, items: [['f_smoothie', 'breakfast', 1], ['f_ww_toast', 'breakfast', 2], ['f_peanut_butter', 'breakfast', 0.5], ['f_tuna', 'lunch', 1], ['f_sourdough', 'lunch', 2], ['f_spinach', 'lunch', 1], ['f_ground_beef', 'dinner', 1], ['f_black_beans', 'dinner', 1], ['f_brown_rice', 'dinner', 1], ['f_cheddar', 'dinner', 1], ['f_protein_bar', 'snacks', 1]] },
+          { offset: -5, water: 1500, items: [['f_greek_yogurt', 'breakfast', 1], ['f_honey', 'breakfast', 1], ['f_walnuts', 'breakfast', 0.5], ['f_chickpeas', 'lunch', 1.5], ['f_feta', 'lunch', 1], ['f_spinach', 'lunch', 1], ['f_olive_oil', 'lunch', 1], ['f_shrimp', 'dinner', 1.5], ['f_pasta', 'dinner', 1.5], ['f_bell_pepper', 'dinner', 1], ['f_popcorn', 'snacks', 1]] },
+          { offset: -6, water: 2000, items: [['f_eggs', 'breakfast', 1.5], ['f_ww_toast', 'breakfast', 2], ['f_orange', 'breakfast', 1], ['f_chicken', 'lunch', 1], ['f_brown_rice', 'lunch', 1], ['f_avocado', 'lunch', 0.5], ['f_turkey', 'dinner', 1], ['f_sweet_potato', 'dinner', 1.2], ['f_asparagus', 'dinner', 1.5], ['f_rice_cakes', 'snacks', 1], ['f_peanut_butter', 'snacks', 1]] }
+        ];
+
+        for (const p of pastPatterns) {
+          const dk = addDays(today, p.offset);
+          logs[dk] = {
+            entries: p.items.map(([id, meal, srv]) => makeLogEntry(id, meal, srv)),
+            water: p.water
+          };
+        }
+
+        // Seed 2 weeks of realistic weigh-ins (stored in kg)
+        const weightSamples = [
+          [-13, 79.4], [-11, 79.1], [-9, 79.0], [-7, 78.8],
+          [-6, 78.9], [-5, 78.6], [-4, 78.5], [-3, 78.3],
+          [-2, 78.4], [-1, 78.1], [0, 78.0]
+        ];
+        const weights = {};
+        for (const [offset, kg] of weightSamples) {
+          weights[addDays(today, offset)] = kg;
+        }
+
+        return {
+          version: 2,
+          goals: {
+            calories: 2100,
+            protein: 150,
+            carbs: 215,
+            fat: 70,
+            waterMl: 2500,
+            goalWeightKg: 74.8 // ~165 lb
+          },
+          profile: {
+            units: 'imperial', // 'imperial' | 'metric'
+            sex: 'male',
+            age: 30,
+            weightKg: 78.0,
+            heightCm: 178,
+            activity: 1.55,
+            pace: -300 // kcal delta vs TDEE
+          },
+          customFoods: [],
+          weights,
+          logs
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (!raw) return buildSeedState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !parsed.goals || !parsed.logs) {
+            return buildSeedState();
+          }
+          const seed = buildSeedState();
+          parsed.customFoods = Array.isArray(parsed.customFoods) ? parsed.customFoods : [];
+          parsed.profile = Object.assign(seed.profile, parsed.profile || {});
+          parsed.goals = Object.assign(seed.goals, parsed.goals || {});
+          delete parsed.goals.includeExercise;
+          parsed.weights = (parsed.weights && typeof parsed.weights === 'object') ? parsed.weights : {};
+          return parsed;
+        } catch {
+          return buildSeedState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {
+          // Ignore quota errors gracefully
+        }
+      }
+
+      let state = loadState();
+      let ui = {
+        tab: 'log',
+        dateKey: toDateKey(new Date()),
+        trendRange: 7,
+        foodsSearch: '',
+        foodsCategory: 'All',
+        modal: {
+          mode: 'search', // 'search' | 'quick' | 'recent'
+          meal: 'breakfast',
+          search: '',
+          category: 'All',
+          selectedFood: null,
+          servings: 1,
+          editingEntryId: null
+        }
+      };
+
+      // --- Weight Helpers (stored internally in kg) ---
+      function weightUnit() {
+        return state.profile.units === 'imperial' ? 'lb' : 'kg';
+      }
+
+      function kgToDisplay(kg) {
+        return state.profile.units === 'imperial' ? round1(kg * KG_TO_LB) : round1(kg);
+      }
+
+      function displayToKg(val) {
+        const n = Number(val);
+        if (!n || n <= 0) return null;
+        return state.profile.units === 'imperial' ? n / KG_TO_LB : n;
+      }
+
+      function formatWeight(kg) {
+        if (kg == null || isNaN(kg)) return '—';
+        return `${kgToDisplay(kg)} ${weightUnit()}`;
+      }
+
+      function formatWeightDelta(deltaKg) {
+        if (deltaKg == null || isNaN(deltaKg)) return '';
+        const d = round1(state.profile.units === 'imperial' ? deltaKg * KG_TO_LB : deltaKg);
+        if (d === 0) return `0 ${weightUnit()}`;
+        return `${d > 0 ? '+' : '−'}${Math.abs(d)} ${weightUnit()}`;
+      }
+
+      function getSortedWeightEntries() {
+        return Object.keys(state.weights || {})
+          .filter(k => typeof state.weights[k] === 'number' && state.weights[k] > 0)
+          .sort()
+          .map(k => ({ key: k, kg: state.weights[k] }));
+      }
+
+      function getLatestWeightOnOrBefore(dateKey) {
+        const list = getSortedWeightEntries();
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (list[i].key <= dateKey) return list[i];
+        }
+        return null;
+      }
+
+      function getPreviousWeightBefore(dateKey) {
+        const list = getSortedWeightEntries();
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (list[i].key < dateKey) return list[i];
+        }
+        return null;
+      }
+
+      function syncProfileWeight() {
+        const all = getSortedWeightEntries();
+        if (all.length) {
+          state.profile.weightKg = all[all.length - 1].kg;
+        }
+      }
+
+      function getDayLog(dateKey = ui.dateKey) {
+        if (!state.logs[dateKey]) {
+          state.logs[dateKey] = { entries: [], water: 0 };
+        }
+        return state.logs[dateKey];
+      }
+
+      function getDayTotals(dateKey = ui.dateKey) {
+        const log = state.logs[dateKey];
+        const weightKg = state.weights && state.weights[dateKey] > 0 ? state.weights[dateKey] : null;
+        if (!log) return { cal: 0, protein: 0, carbs: 0, fat: 0, water: 0, weightKg, count: 0 };
+        const totals = log.entries.reduce((acc, e) => {
+          acc.cal += Number(e.cal) || 0;
+          acc.protein += Number(e.protein) || 0;
+          acc.carbs += Number(e.carbs) || 0;
+          acc.fat += Number(e.fat) || 0;
+          return acc;
+        }, { cal: 0, protein: 0, carbs: 0, fat: 0 });
+        return {
+          cal: Math.round(totals.cal),
+          protein: round1(totals.protein),
+          carbs: round1(totals.carbs),
+          fat: round1(totals.fat),
+          water: Math.round(log.water || 0),
+          weightKg,
+          count: log.entries.length
+        };
+      }
+
+      function getAllFoods() {
+        return [...state.customFoods, ...BUILTIN_FOODS];
+      }
+
+      function getRecentFoods(limit = 14) {
+        const seen = new Set();
+        const result = [];
+        const keys = Object.keys(state.logs).sort().reverse();
+        for (const k of keys) {
+          const entries = state.logs[k]?.entries || [];
+          for (let i = entries.length - 1; i >= 0; i--) {
+            const e = entries[i];
+            const sig = e.name.toLowerCase();
+            if (seen.has(sig)) continue;
+            seen.add(sig);
+            result.push({
+              id: e.foodId || uid('rec'),
+              name: e.name,
+              serving: e.serving || '1 serving',
+              cal: e.baseCal ?? Math.round(e.cal / (e.servings || 1)),
+              protein: round1(e.baseProtein ?? (e.protein / (e.servings || 1))),
+              carbs: round1(e.baseCarbs ?? (e.carbs / (e.servings || 1))),
+              fat: round1(e.baseFat ?? (e.fat / (e.servings || 1))),
+              category: 'Recent'
+            });
+            if (result.length >= limit) return result;
+          }
+        }
+        return result;
+      }
+
+      function suggestDefaultMeal() {
+        const h = new Date().getHours();
+        if (h < 11) return 'breakfast';
+        if (h < 15) return 'lunch';
+        if (h < 21) return 'dinner';
+        return 'snacks';
+      }
+
+      // --- Toast Notifications ---
+      function showToast(message, actionLabel = null, onAction = null) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        el.className = 'toast-enter pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg text-xs';
+        const span = document.createElement('span');
+        span.className = 'text-[var(--foreground)] font-medium';
+        span.textContent = message;
+        el.appendChild(span);
+
+        if (actionLabel && onAction) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'shrink-0 font-semibold text-[var(--primary)] hover:underline';
+          btn.textContent = actionLabel;
+          btn.addEventListener('click', () => {
+            onAction();
+            el.remove();
+          });
+          el.appendChild(btn);
+        }
+
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 220);
+        }, actionLabel ? 4600 : 2600);
+      }
+
+      // --- Custom Confirm Modal ---
+      let confirmCallback = null;
+      function openConfirm(title, message, onConfirm, okText = 'Confirm') {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        document.getElementById('confirm-ok').textContent = okText;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        const fn = confirmCallback;
+        closeConfirm();
+        if (fn) fn();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'confirm-modal') closeConfirm();
+      });
+
+      // --- Navigation & Header Render ---
+      function renderHeader() {
+        const today = toDateKey(new Date());
+        document.getElementById('btn-today-label').textContent = formatDateLabel(ui.dateKey);
+        document.getElementById('btn-today-label').classList.toggle('text-[var(--primary)]', ui.dateKey === today);
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === ui.tab;
+          btn.className = active
+            ? 'nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-[var(--secondary)] text-[var(--foreground)]'
+            : 'nav-tab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--card)]';
+          btn.setAttribute('aria-current', active ? 'page' : 'false');
+        });
+
+        ['log', 'foods', 'trends', 'goals'].forEach(id => {
+          const el = document.getElementById(`view-${id}`);
+          el.classList.toggle('hidden', ui.tab !== id);
+        });
+      }
+
+      // --- View: Daily Log ---
+      function renderLogView() {
+        const container = document.getElementById('view-log');
+        const g = state.goals;
+        const t = getDayTotals(ui.dateKey);
+        const log = getDayLog(ui.dateKey);
+
+        const budget = g.calories;
+        const remaining = budget - t.cal;
+        const isOver = remaining < 0;
+        const pct = budget > 0 ? Math.min(1, t.cal / budget) : 0;
+
+        // SVG progress ring geometry
+        const size = 168;
+        const stroke = 13;
+        const r = (size - stroke) / 2;
+        const circ = 2 * Math.PI * r;
+        const offset = circ * (1 - pct);
+        const ringColor = isOver ? 'var(--error)' : pct > 0.92 ? 'var(--warning)' : 'var(--primary)';
+
+        const macroData = [
+          { label: 'Protein', cur: t.protein, target: g.protein, color: 'var(--chart-1)', tint: 'tint-c1', cals: t.protein * 4 },
+          { label: 'Carbs',   cur: t.carbs,   target: g.carbs,   color: 'var(--chart-2)', tint: 'tint-c2', cals: t.carbs * 4 },
+          { label: 'Fat',     cur: t.fat,     target: g.fat,     color: 'var(--chart-3)', tint: 'tint-c3', cals: t.fat * 9 }
+        ];
+
+        const waterGoal = Math.max(250, g.waterMl || 2500);
+        const totalCups = Math.min(14, Math.ceil(waterGoal / 250));
+        const filledCups = Math.floor(t.water / 250);
+        const waterPct = Math.min(100, Math.round((t.water / waterGoal) * 100));
+
+        const cupButtons = Array.from({ length: totalCups }, (_, idx) => {
+          const filled = idx < filledCups;
+          return `
+            <button type="button" data-water-cup="${idx + 1}" class="h-6 flex-1 min-w-[14px] max-w-[26px] rounded-md border transition-all"
+              style="border-color: ${filled ? 'var(--chart-4)' : 'var(--border)'}; background-color: ${filled ? 'var(--chart-4)' : 'var(--background)'}; opacity: ${filled ? '0.92' : '0.6'};"
+              title="Set water to ${(idx + 1) * 250} ml" aria-label="Set water to ${(idx + 1) * 250} milliliters"></button>
+          `;
+        }).join('');
+
+        // Meals HTML
+        const mealsHtml = MEALS.map(meal => {
+          const items = log.entries.filter(e => e.meal === meal.id);
+          const mealCal = items.reduce((s, e) => s + (Number(e.cal) || 0), 0);
+          const mealP = round1(items.reduce((s, e) => s + (Number(e.protein) || 0), 0));
+          const mealC = round1(items.reduce((s, e) => s + (Number(e.carbs) || 0), 0));
+          const mealF = round1(items.reduce((s, e) => s + (Number(e.fat) || 0), 0));
+
+          const rows = items.length ? items.map(e => `
+            <div class="interactive-row flex items-center justify-between gap-3 px-4 py-2.5 border-t border-[var(--card-border)]">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium truncate">${escapeHtml(e.name)}</div>
+                <div class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                  <span class="tabular">${e.servings !== 1 ? `${round1(e.servings)} × ` : ''}${escapeHtml(e.serving || '1 serving')}</span>
+                  <span>·</span>
+                  <span class="tabular">P ${round1(e.protein)}g · C ${round1(e.carbs)}g · F ${round1(e.fat)}g</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span class="text-sm font-semibold tabular mr-1">${num(e.cal)} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></span>
+                <button type="button" data-edit-entry="${e.id}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition-colors" title="Edit entry" aria-label="Edit ${escapeHtml(e.name)}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                </button>
+                <button type="button" data-del-entry="${e.id}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--secondary)] transition-colors" title="Remove entry" aria-label="Remove ${escapeHtml(e.name)}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          `).join('') : `
+            <div class="px-4 py-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <span>No items logged for ${meal.label.toLowerCase()}.</span>
+              <button type="button" data-open-meal="${meal.id}" class="font-medium text-[var(--primary)] hover:underline">+ Add item</button>
+            </div>
+          `;
+
+          return `
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+              <div class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <h2 class="text-sm font-semibold">${meal.label}</h2>
+                    ${items.length ? `<span class="text-xs text-[var(--muted-foreground)] tabular hidden sm:inline">P ${mealP}g · C ${mealC}g · F ${mealF}g</span>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <span class="text-sm font-semibold tabular">${num(mealCal)} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></span>
+                  <button type="button" data-open-meal="${meal.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition-opacity">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="M12 5v14M5 12h14"/></svg>
+                    Add
+                  </button>
+                </div>
+              </div>
+              ${rows}
+            </div>
+          `;
+        }).join('');
+
+        // Weight Check-in card data
+        const u = weightUnit();
+        const todayWeightKg = t.weightKg;
+        const latestWeight = getLatestWeightOnOrBefore(ui.dateKey);
+        const prevWeight = getPreviousWeightBefore(ui.dateKey);
+        const deltaKg = (todayWeightKg != null && prevWeight) ? todayWeightKg - prevWeight.kg : null;
+        const goalWKg = g.goalWeightKg > 0 ? g.goalWeightKg : null;
+
+        let deltaBadgeHtml = '';
+        if (deltaKg != null) {
+          const movingTowardGoal = goalWKg != null
+            ? Math.abs(todayWeightKg - goalWKg) < Math.abs(prevWeight.kg - goalWKg)
+            : deltaKg <= 0;
+          const isZero = Math.abs(round1(state.profile.units === 'imperial' ? deltaKg * KG_TO_LB : deltaKg)) === 0;
+          const badgeCls = isZero
+            ? 'bg-[var(--secondary)] text-[var(--muted-foreground)]'
+            : movingTowardGoal
+              ? 'tint-success text-[var(--success)]'
+              : 'tint-warning text-[var(--warning)]';
+          deltaBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-medium tabular ${badgeCls}">${formatWeightDelta(deltaKg)}</span>`;
+        }
+
+        const goalProgressTxt = (goalWKg != null && (todayWeightKg != null || latestWeight))
+          ? (() => {
+              const refKg = todayWeightKg != null ? todayWeightKg : latestWeight.kg;
+              const diff = round1(state.profile.units === 'imperial' ? (refKg - goalWKg) * KG_TO_LB : (refKg - goalWKg));
+              if (Math.abs(diff) <= 0.1) return 'At goal weight';
+              return diff > 0 ? `${Math.abs(diff)} ${u} above goal` : `${Math.abs(diff)} ${u} below goal`;
+            })()
+          : '';
+
+        const weightSubline = todayWeightKg != null
+          ? `Logged for ${formatDateLabel(ui.dateKey)}${prevWeight ? ` · Prev: ${formatWeight(prevWeight.kg)}` : ''}`
+          : latestWeight
+            ? `Not logged yet · Last weigh-in: ${formatWeight(latestWeight.kg)} (${formatDateLabel(latestWeight.key)})`
+            : 'Log your weight to start tracking progress over time.';
+
+        const inputPrefill = todayWeightKg != null ? kgToDisplay(todayWeightKg) : '';
+        const inputPlaceholder = latestWeight ? String(kgToDisplay(latestWeight.kg)) : (u === 'lb' ? '170.0' : '77.0');
+
+        container.innerHTML = `
+          <!-- Summary Hero Card -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6">
+            <div class="grid grid-cols-1 md:grid-cols-[auto_1fr] gap-6 items-center">
+              <!-- Progress Ring + Formula -->
+              <div class="flex flex-col sm:flex-row md:flex-col lg:flex-row items-center gap-5 justify-center">
+                <div class="relative shrink-0" style="width:${size}px;height:${size}px;">
+                  <svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" class="-rotate-90">
+                    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${stroke}" opacity="0.55" />
+                    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${ringColor}" stroke-width="${stroke}" stroke-linecap="round"
+                      stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" class="ring-arc" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                    <span class="text-xs font-medium text-[var(--muted-foreground)]">${isOver ? 'Over goal' : 'Remaining'}</span>
+                    <span class="text-3xl font-bold tracking-tight tabular leading-tight ${isOver ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}">${num(Math.abs(remaining)).toLocaleString()}</span>
+                    <span class="text-xs text-[var(--muted-foreground)]">kcal</span>
+                  </div>
+                </div>
+
+                <!-- Equation stats -->
+                <div class="grid grid-cols-2 sm:grid-cols-1 gap-4 sm:gap-3 w-full sm:w-auto min-w-[120px]">
+                  <div class="text-center sm:text-left">
+                    <div class="text-xs text-[var(--muted-foreground)]">Daily Goal</div>
+                    <div class="text-sm sm:text-base font-semibold tabular">${num(g.calories).toLocaleString()} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></div>
+                  </div>
+                  <div class="text-center sm:text-left">
+                    <div class="text-xs text-[var(--muted-foreground)]">Food Logged</div>
+                    <div class="text-sm sm:text-base font-semibold tabular">${num(t.cal).toLocaleString()} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Macros Breakdown -->
+              <div class="space-y-4 min-w-0 md:border-l md:border-[var(--card-border)] md:pl-6">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Macronutrients</span>
+                  <span class="text-xs text-[var(--muted-foreground)] tabular">${Math.round(pct * 100)}% of budget</span>
+                </div>
+
+                <div class="space-y-3.5">
+                  ${macroData.map(m => {
+                    const mp = m.target > 0 ? Math.min(100, (m.cur / m.target) * 100) : 0;
+                    const overM = m.target > 0 && m.cur > m.target;
+                    const leftG = round1(m.target - m.cur);
+                    return `
+                      <div class="space-y-1.5">
+                        <div class="flex items-baseline justify-between gap-2 text-xs">
+                          <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${m.color};"></span>
+                            <span class="font-semibold text-[var(--foreground)]">${m.label}</span>
+                            <span class="text-[var(--muted-foreground)] tabular hidden sm:inline">${Math.round(m.cals)} kcal</span>
+                          </div>
+                          <div class="tabular">
+                            <span class="font-semibold text-[var(--foreground)]">${round1(m.cur)}g</span>
+                            <span class="text-[var(--muted-foreground)]"> / ${num(m.target)}g</span>
+                            <span class="ml-1.5 px-1.5 py-0.5 rounded text-xs font-medium ${overM ? 'tint-error text-[var(--error)]' : m.tint}" style="${overM ? '' : `color:${m.color};`}">
+                              ${overM ? `+${round1(Math.abs(leftG))}g` : `${round1(leftG)}g left`}
+                            </span>
+                          </div>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-[var(--background)] overflow-hidden border border-[var(--card-border)]">
+                          <div class="h-full rounded-full bar-fill" style="width:${mp.toFixed(1)}%; background-color:${overM ? 'var(--error)' : m.color};"></div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact Water Strip -->
+            <div class="mt-5 pt-4 border-t border-[var(--card-border)] flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              <div class="flex items-center gap-2.5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--chart-4)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                <span class="text-xs font-semibold">Hydration</span>
+                <span class="text-xs text-[var(--muted-foreground)] tabular">${(t.water / 1000).toFixed(2)} / ${(waterGoal / 1000).toFixed(2)} L (${waterPct}%)</span>
+              </div>
+              <div class="flex items-center gap-2 flex-1 sm:max-w-sm">
+                <button id="btn-water-minus" type="button" class="px-2 py-1 rounded-md border border-[var(--border)] text-xs font-medium hover:bg-[var(--secondary)] shrink-0" aria-label="Remove 250 ml water">−250</button>
+                <div class="flex items-center gap-1 flex-1" role="group" aria-label="Water intake cups">
+                  ${cupButtons}
+                </div>
+                <button id="btn-water-plus" type="button" class="px-2 py-1 rounded-md bg-[var(--secondary)] text-xs font-semibold hover:opacity-85 shrink-0" aria-label="Add 250 ml water">+250</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meal Logs Grid -->
+          <div class="space-y-3.5">
+            ${mealsHtml}
+          </div>
+
+          <!-- Weight Check-in Card -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;flex-shrink:0;"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10v-1.5"/><circle cx="12" cy="10" r="1"/></svg>
+                <h2 class="text-sm font-semibold">Weight</h2>
+                ${deltaBadgeHtml}
+              </div>
+              <div class="flex items-center gap-2.5 text-xs text-[var(--muted-foreground)] tabular">
+                ${goalWKg != null ? `<span>Goal: <strong class="text-[var(--foreground)] font-semibold">${formatWeight(goalWKg)}</strong></span>` : ''}
+                ${goalProgressTxt ? `<span class="hidden sm:inline">· ${goalProgressTxt}</span>` : ''}
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2">
+                  <span class="text-xl font-bold tabular ${todayWeightKg != null ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">
+                    ${todayWeightKg != null ? formatWeight(todayWeightKg) : '—'}
+                  </span>
+                </div>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">${weightSubline}</p>
+              </div>
+
+              <form id="weight-log-form" class="flex items-center gap-2 shrink-0">
+                <div class="relative flex items-center">
+                  <input id="weight-input" type="number" step="0.1" min="20" max="700" value="${inputPrefill}" placeholder="${inputPlaceholder}" aria-label="Weight in ${u}" class="field w-28 pr-8 text-right tabular" required />
+                  <span class="absolute right-2.5 text-xs text-[var(--muted-foreground)] pointer-events-none">${u}</span>
+                </div>
+                <button type="submit" class="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity whitespace-nowrap">
+                  ${todayWeightKg != null ? 'Update' : 'Log'}
+                </button>
+                ${todayWeightKg != null ? `
+                  <button id="btn-del-weight" type="button" class="p-2 rounded-lg text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--secondary)] transition-colors" title="Remove weigh-in" aria-label="Remove weigh-in for ${formatDateLabel(ui.dateKey)}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                ` : ''}
+              </form>
+            </div>
+          </div>
+        `;
+
+        // Wire Log view events
+        container.querySelectorAll('[data-open-meal]').forEach(btn => {
+          btn.addEventListener('click', () => openFoodModal({ meal: btn.dataset.openMeal, mode: 'search' }));
+        });
+        container.querySelectorAll('[data-edit-entry]').forEach(btn => {
+          btn.addEventListener('click', () => openEditEntryModal(btn.dataset.editEntry));
+        });
+        container.querySelectorAll('[data-del-entry]').forEach(btn => {
+          btn.addEventListener('click', () => deleteEntry(btn.dataset.delEntry));
+        });
+
+        document.getElementById('weight-log-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('weight-input').value;
+          const kg = displayToKg(val);
+          if (!kg) return;
+          state.weights[ui.dateKey] = Math.round(kg * 100) / 100;
+          syncProfileWeight();
+          saveState();
+          renderLogView();
+          showToast(`Logged weight: ${formatWeight(state.weights[ui.dateKey])}`);
+        });
+
+        const btnDelWeight = document.getElementById('btn-del-weight');
+        if (btnDelWeight) {
+          btnDelWeight.addEventListener('click', () => {
+            const snapKey = ui.dateKey;
+            const prevVal = state.weights[snapKey];
+            if (prevVal == null) return;
+            delete state.weights[snapKey];
+            syncProfileWeight();
+            saveState();
+            renderLogView();
+            showToast(`Removed weigh-in (${formatWeight(prevVal)})`, 'Undo', () => {
+              state.weights[snapKey] = prevVal;
+              syncProfileWeight();
+              saveState();
+              renderAll();
+            });
+          });
+        }
+
+        document.getElementById('btn-water-minus').addEventListener('click', () => {
+          const l = getDayLog();
+          l.water = Math.max(0, (l.water || 0) - 250);
+          saveState();
+          renderLogView();
+        });
+        document.getElementById('btn-water-plus').addEventListener('click', () => {
+          const l = getDayLog();
+          l.water = Math.min(6000, (l.water || 0) + 250);
+          saveState();
+          renderLogView();
+        });
+        container.querySelectorAll('[data-water-cup]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cups = Number(btn.dataset.waterCup);
+            const l = getDayLog();
+            const target = cups * 250;
+            l.water = l.water === target ? Math.max(0, target - 250) : target;
+            saveState();
+            renderLogView();
+          });
+        });
+      }
+
+      // --- View: Food Database ---
+      function renderFoodsView() {
+        const container = document.getElementById('view-foods');
+        const q = ui.foodsSearch.trim().toLowerCase();
+        const cat = ui.foodsCategory;
+        const all = getAllFoods();
+
+        const filtered = all.filter(f => {
+          const matchesCat = cat === 'All' || (cat === 'Custom' ? f.isCustom : f.category === cat);
+          const matchesQ = !q || f.name.toLowerCase().includes(q) || (f.category || '').toLowerCase().includes(q);
+          return matchesCat && matchesQ;
+        });
+
+        const catsHtml = FOOD_CATEGORIES.map(c => {
+          const active = c === cat;
+          return `<button type="button" data-fcat="${c}" class="px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent'
+              : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+          }">${c}${c === 'Custom' ? ` (${state.customFoods.length})` : ''}</button>`;
+        }).join('');
+
+        const rowsHtml = filtered.length ? filtered.map(f => `
+          <div class="interactive-row flex items-center justify-between gap-3 px-4 py-3 border-t border-[var(--card-border)]">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-sm font-medium truncate">${escapeHtml(f.name)}</span>
+                ${f.isCustom ? `<span class="px-1.5 py-0.5 rounded text-xs font-medium tint-primary text-[var(--primary)] shrink-0">Custom</span>` : ''}
+              </div>
+              <div class="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-x-2 mt-0.5 tabular">
+                <span>${escapeHtml(f.serving)}</span>
+                <span>·</span>
+                <span>P ${round1(f.protein)}g · C ${round1(f.carbs)}g · F ${round1(f.fat)}g</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-semibold tabular mr-1">${num(f.cal)} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal</span></span>
+              <button type="button" data-log-food="${f.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition-opacity">
+                + Log
+              </button>
+              ${f.isCustom ? `
+                <button type="button" data-del-custom="${f.id}" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--secondary)]" title="Delete custom food" aria-label="Delete ${escapeHtml(f.name)}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `).join('') : `
+          <div class="px-4 py-8 border-t border-[var(--card-border)] text-center space-y-2">
+            <p class="text-sm text-[var(--muted-foreground)]">No foods match your filter.</p>
+            <button type="button" id="btn-empty-custom" class="text-xs font-semibold text-[var(--primary)] hover:underline">Create a custom food</button>
+          </div>
+        `;
+
+        container.innerHTML = `
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              <div class="relative flex-1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="foods-search-input" type="search" value="${escapeHtml(ui.foodsSearch)}" placeholder="Search ${all.length} foods (e.g., salmon, oats, apple)..." class="field w-full pl-9" />
+              </div>
+              <button id="btn-new-custom-food" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 shrink-0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M12 5v14M5 12h14"/></svg>
+                Create Custom Food
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              ${catsHtml}
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-4 py-2.5 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span class="font-medium">${filtered.length} food${filtered.length === 1 ? '' : 's'} shown</span>
+              <span>Logging to ${formatDateLabel(ui.dateKey)}</span>
+            </div>
+            <div>${rowsHtml}</div>
+          </div>
+        `;
+
+        const searchEl = document.getElementById('foods-search-input');
+        searchEl.addEventListener('input', (e) => {
+          ui.foodsSearch = e.target.value;
+          const pos = e.target.selectionStart;
+          renderFoodsView();
+          const newInput = document.getElementById('foods-search-input');
+          newInput.focus();
+          newInput.setSelectionRange(pos, pos);
+        });
+
+        container.querySelectorAll('[data-fcat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.foodsCategory = btn.dataset.fcat;
+            renderFoodsView();
+          });
+        });
+
+        document.getElementById('btn-new-custom-food').addEventListener('click', () => {
+          openFoodModal({ mode: 'quick', meal: suggestDefaultMeal() });
+        });
+        const emptyCustom = document.getElementById('btn-empty-custom');
+        if (emptyCustom) {
+          emptyCustom.addEventListener('click', () => openFoodModal({ mode: 'quick', meal: suggestDefaultMeal() }));
+        }
+
+        container.querySelectorAll('[data-log-food]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const food = getAllFoods().find(x => x.id === btn.dataset.logFood);
+            if (food) openFoodModal({ mode: 'search', meal: suggestDefaultMeal(), selectedFood: food });
+          });
+        });
+
+        container.querySelectorAll('[data-del-custom]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const food = state.customFoods.find(x => x.id === btn.dataset.delCustom);
+            if (!food) return;
+            openConfirm('Delete custom food?', `"${food.name}" will be removed from your food database. Already logged entries will stay intact.`, () => {
+              state.customFoods = state.customFoods.filter(x => x.id !== food.id);
+              saveState();
+              renderFoodsView();
+              showToast(`Deleted "${food.name}"`);
+            }, 'Delete');
+          });
+        });
+      }
+
+      // --- View: Trends ---
+      function renderTrendsView() {
+        const container = document.getElementById('view-trends');
+        const daysCount = ui.trendRange;
+        const today = toDateKey(new Date());
+        const days = [];
+        for (let i = daysCount - 1; i >= 0; i--) {
+          const dk = addDays(today, -i);
+          const tot = getDayTotals(dk);
+          days.push({ key: dk, label: formatShortDay(dk), shortDate: parseDateKey(dk).getDate(), ...tot });
+        }
+
+        const loggedDays = days.filter(d => d.cal > 0);
+        const avgCal = loggedDays.length ? Math.round(loggedDays.reduce((s, d) => s + d.cal, 0) / loggedDays.length) : 0;
+        const avgP = loggedDays.length ? round1(loggedDays.reduce((s, d) => s + d.protein, 0) / loggedDays.length) : 0;
+        const avgC = loggedDays.length ? round1(loggedDays.reduce((s, d) => s + d.carbs, 0) / loggedDays.length) : 0;
+        const avgF = loggedDays.length ? round1(loggedDays.reduce((s, d) => s + d.fat, 0) / loggedDays.length) : 0;
+
+        const goalCal = state.goals.calories;
+        const onTarget = loggedDays.filter(d => d.cal <= goalCal * 1.05 && d.cal >= goalCal * 0.65).length;
+
+        // Calculate logging streak ending today or yesterday
+        let streak = 0;
+        let checkKey = getDayTotals(today).cal > 0 ? today : addDays(today, -1);
+        while (getDayTotals(checkKey).cal > 0 && streak < 365) {
+          streak++;
+          checkKey = addDays(checkKey, -1);
+        }
+
+        // Weight trend stats & SVG chart data
+        const u = weightUnit();
+        const allWeights = getSortedWeightEntries();
+        const latestW = allWeights.length ? allWeights[allWeights.length - 1] : null;
+        const rangeWeights = days
+          .map((d, idx) => (d.weightKg != null ? { idx, key: d.key, label: d.label, shortDate: d.shortDate, kg: d.weightKg } : null))
+          .filter(Boolean);
+        const rangeDeltaKg = rangeWeights.length >= 2
+          ? rangeWeights[rangeWeights.length - 1].kg - rangeWeights[0].kg
+          : null;
+        const goalWKg = state.goals.goalWeightKg > 0 ? state.goals.goalWeightKg : null;
+
+        let weightChartInner = '';
+        if (rangeWeights.length === 0) {
+          weightChartInner = `
+            <div class="py-10 text-center space-y-1.5">
+              <p class="text-sm text-[var(--muted-foreground)]">No weigh-ins logged in the last ${daysCount} days.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Record your weight on the Daily Log tab to see your trend line here.</p>
+            </div>
+          `;
+        } else {
+          const wW = 640;
+          const wH = 220;
+          const wpL = 50;
+          const wpR = 18;
+          const wpT = 20;
+          const wpB = 34;
+          const wPlotW = wW - wpL - wpR;
+          const wPlotH = wH - wpT - wpB;
+
+          const valsDisp = rangeWeights.map(w => kgToDisplay(w.kg));
+          const goalDisp = goalWKg != null ? kgToDisplay(goalWKg) : null;
+          const minData = Math.min(...valsDisp);
+          const maxData = Math.max(...valsDisp);
+
+          // Show goal line if reasonably close so chart scale stays legible
+          const span = Math.max(1, maxData - minData);
+          const includeGoalInScale = goalDisp != null && Math.abs(goalDisp - (minData + maxData) / 2) <= Math.max(span * 3.5, u === 'lb' ? 12 : 6);
+
+          let minY = includeGoalInScale ? Math.min(minData, goalDisp) : minData;
+          let maxY = includeGoalInScale ? Math.max(maxData, goalDisp) : maxData;
+          const padY = Math.max((maxY - minY) * 0.22, u === 'lb' ? 1.0 : 0.5);
+          minY = Math.floor((minY - padY) * 2) / 2;
+          maxY = Math.ceil((maxY + padY) * 2) / 2;
+          const ySpan = Math.max(1, maxY - minY);
+
+          const xForIdx = (i) => wpL + (days.length > 1 ? (i / (days.length - 1)) * wPlotW : wPlotW / 2);
+          const yForVal = (v) => wpT + wPlotH - ((v - minY) / ySpan) * wPlotH;
+
+          const yTickVals = [minY, round1((minY + maxY) / 2), maxY];
+          const wYTicks = yTickVals.map(v => {
+            const y = yForVal(v);
+            return `
+              <line x1="${wpL}" y1="${y.toFixed(1)}" x2="${wW - wpR}" y2="${y.toFixed(1)}" stroke="var(--card-border)" stroke-width="1" />
+              <text x="${wpL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-label tabular">${v.toFixed(1)}</text>
+            `;
+          }).join('');
+
+          const xLabelStep = daysCount === 7 ? 1 : 2;
+          const wXLabels = days.map((d, i) => {
+            if (daysCount === 14 && i % xLabelStep !== 0 && i !== days.length - 1) return '';
+            const cx = xForIdx(i);
+            const isSelected = d.key === ui.dateKey;
+            return `<text x="${cx.toFixed(1)}" y="${wH - 10}" text-anchor="middle" class="svg-label" style="${isSelected ? 'fill:var(--foreground);font-weight:700;' : ''}">${daysCount === 7 ? d.label : d.shortDate}</text>`;
+          }).join('');
+
+          const pts = rangeWeights.map(w => ({
+            ...w,
+            val: kgToDisplay(w.kg),
+            x: xForIdx(w.idx),
+            y: yForVal(kgToDisplay(w.kg))
+          }));
+
+          const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+          const areaPath = pts.length >= 2
+            ? `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(wpT + wPlotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(wpT + wPlotH).toFixed(1)} Z`
+            : '';
+
+          const goalLineSvg = includeGoalInScale ? (() => {
+            const gy = yForVal(goalDisp);
+            return `
+              <line x1="${wpL}" y1="${gy.toFixed(1)}" x2="${wW - wpR}" y2="${gy.toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5 4" />
+              <text x="${wW - wpR}" y="${Math.max(12, gy - 5).toFixed(1)}" text-anchor="end" class="svg-label tabular" style="fill:var(--warning);font-weight:600;">Goal ${goalDisp} ${u}</text>
+            `;
+          })() : '';
+
+          const dotsSvg = pts.map(p => {
+            const isSelected = p.key === ui.dateKey;
+            return `
+              <g class="cursor-pointer" data-jump-date="${p.key}">
+                <title>${formatDateLabel(p.key)}: ${p.val} ${u}</title>
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="12" fill="transparent" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? '6' : '4.5'}" fill="var(--chart-4)" stroke="var(--card)" stroke-width="2" />
+                ${daysCount === 7 ? `<text x="${p.x.toFixed(1)}" y="${Math.max(wpT + 10, p.y - 10).toFixed(1)}" text-anchor="middle" class="svg-label tabular" style="fill:var(--foreground);font-weight:600;">${p.val}</text>` : ''}
+              </g>
+            `;
+          }).join('');
+
+          weightChartInner = `
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 ${wW} ${wH}" class="w-full min-w-[420px] h-auto" role="img" aria-label="Weight trend line chart">
+                <defs>
+                  <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--chart-4)" stop-opacity="0.22" />
+                    <stop offset="100%" stop-color="var(--chart-4)" stop-opacity="0.02" />
+                  </linearGradient>
+                </defs>
+                ${wYTicks}
+                ${goalLineSvg}
+                ${areaPath ? `<path d="${areaPath}" fill="url(#weightAreaGrad)" />` : ''}
+                ${pts.length >= 2 ? `<path d="${linePath}" fill="none" stroke="var(--chart-4)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+                ${dotsSvg}
+                ${wXLabels}
+              </svg>
+            </div>
+          `;
+        }
+
+        // Responsive SVG Calorie Bar Chart
+        const maxVal = Math.max(goalCal * 1.18, ...days.map(d => d.cal), 500);
+        const W = 640;
+        const H = 230;
+        const padL = 44;
+        const padR = 14;
+        const padT = 18;
+        const padB = 34;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const goalY = padT + plotH - (goalCal / maxVal) * plotH;
+        const slotW = plotW / days.length;
+        const barW = Math.min(daysCount === 7 ? 38 : 22, slotW * 0.62);
+
+        const yTicks = [0, 0.5, 1].map(frac => {
+          const val = Math.round((maxVal * frac) / 100) * 100;
+          const y = padT + plotH - (val / maxVal) * plotH;
+          return `
+            <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--card-border)" stroke-width="1" />
+            <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-label tabular">${val}</text>
+          `;
+        }).join('');
+
+        const barsSvg = days.map((d, i) => {
+          const cx = padL + slotW * i + slotW / 2;
+          const x = cx - barW / 2;
+          const bh = Math.max(d.cal > 0 ? 4 : 0, (d.cal / maxVal) * plotH);
+          const y = padT + plotH - bh;
+          const over = d.cal > goalCal;
+          const fill = d.cal === 0 ? 'var(--border)' : over ? 'var(--error)' : 'var(--primary)';
+          const isSelected = d.key === ui.dateKey;
+          const labelTxt = daysCount === 7 ? d.label : d.shortDate;
+          return `
+            <g class="cursor-pointer" data-jump-date="${d.key}">
+              <title>${d.key}: ${d.cal} kcal (P ${d.protein}g / C ${d.carbs}g / F ${d.fat}g)</title>
+              <rect x="${x - 4}" y="${padT}" width="${barW + 8}" height="${plotH + 4}" rx="6" fill="transparent" />
+              <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}" opacity="${isSelected ? '1' : '0.82'}" />
+              ${d.cal > 0 && daysCount === 7 ? `<text x="${cx.toFixed(1)}" y="${Math.max(padT + 10, y - 6).toFixed(1)}" text-anchor="middle" class="svg-label tabular" style="fill:var(--foreground);font-weight:600;">${d.cal}</text>` : ''}
+              <text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" class="svg-label" style="${isSelected ? 'fill:var(--foreground);font-weight:700;' : ''}">${labelTxt}</text>
+            </g>
+          `;
+        }).join('');
+
+        // Macro share bar for avg macros
+        const pCal = avgP * 4;
+        const cCal = avgC * 4;
+        const fCal = avgF * 9;
+        const macroTotalCal = pCal + cCal + fCal;
+        const pPct = macroTotalCal > 0 ? Math.round((pCal / macroTotalCal) * 100) : 0;
+        const cPct = macroTotalCal > 0 ? Math.round((cCal / macroTotalCal) * 100) : 0;
+        const fPct = macroTotalCal > 0 ? Math.max(0, 100 - pPct - cPct) : 0;
+
+        container.innerHTML = `
+          <!-- Top Stat Row -->
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+              <div class="text-xs text-[var(--muted-foreground)]">Avg Daily Intake</div>
+              <div class="text-2xl font-bold tabular mt-1">${avgCal.toLocaleString()}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular mt-0.5">Goal: ${goalCal.toLocaleString()} kcal</div>
+            </div>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+              <div class="text-xs text-[var(--muted-foreground)]">Logging Streak</div>
+              <div class="text-2xl font-bold tabular mt-1">${streak} <span class="text-sm font-medium text-[var(--muted-foreground)]">day${streak === 1 ? '' : 's'}</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${loggedDays.length} of ${daysCount} days logged</div>
+            </div>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+              <div class="text-xs text-[var(--muted-foreground)]">Days On Target</div>
+              <div class="text-2xl font-bold tabular mt-1">${onTarget} <span class="text-sm font-medium text-[var(--muted-foreground)]">/ ${loggedDays.length || 0}</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Within 65–105% of goal</div>
+            </div>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+              <div class="text-xs text-[var(--muted-foreground)]">Current Weight</div>
+              <div class="text-2xl font-bold tabular mt-1">${latestW ? kgToDisplay(latestW.kg) : '—'} ${latestW ? `<span class="text-sm font-medium text-[var(--muted-foreground)]">${u}</span>` : ''}</div>
+              <div class="text-xs text-[var(--muted-foreground)] tabular mt-0.5">
+                ${rangeDeltaKg != null ? `${formatWeightDelta(rangeDeltaKg)} over ${daysCount}d` : goalWKg != null ? `Goal: ${formatWeight(goalWKg)}` : 'No weigh-ins yet'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Calorie Bar Chart -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Calorie Intake vs. Goal</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Click any bar to jump to that day's log</p>
+              </div>
+              <div class="flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+                <button type="button" data-range="7" class="px-2.5 py-1 rounded-md text-xs font-medium ${daysCount === 7 ? 'bg-[var(--secondary)] text-[var(--foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">7 days</button>
+                <button type="button" data-range="14" class="px-2.5 py-1 rounded-md text-xs font-medium ${daysCount === 14 ? 'bg-[var(--secondary)] text-[var(--foreground)] font-semibold' : 'text-[var(--muted-foreground)]'}">14 days</button>
+              </div>
+            </div>
+            <div class="w-full overflow-x-auto">
+              <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[420px] h-auto" role="img" aria-label="Calorie intake bar chart">
+                ${yTicks}
+                <line x1="${padL}" y1="${goalY.toFixed(1)}" x2="${W - padR}" y2="${goalY.toFixed(1)}" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="5 4" />
+                <text x="${W - padR}" y="${Math.max(12, goalY - 5).toFixed(1)}" text-anchor="end" class="svg-label tabular" style="fill:var(--warning);font-weight:600;">Goal ${goalCal}</text>
+                ${barsSvg}
+              </svg>
+            </div>
+          </div>
+
+          <!-- Weight Trend Chart -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold">Weight Trend (${daysCount}-Day)</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">
+                  ${rangeWeights.length} weigh-in${rangeWeights.length === 1 ? '' : 's'}${goalWKg != null ? ` · Goal: ${formatWeight(goalWKg)}` : ''}
+                </p>
+              </div>
+              ${rangeDeltaKg != null ? `
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold tabular ${
+                  goalWKg != null && Math.abs(rangeWeights[rangeWeights.length - 1].kg - goalWKg) < Math.abs(rangeWeights[0].kg - goalWKg)
+                    ? 'tint-success text-[var(--success)]'
+                    : rangeDeltaKg === 0
+                      ? 'bg-[var(--secondary)] text-[var(--muted-foreground)]'
+                      : 'tint-c4 text-[var(--foreground)]'
+                }">${formatWeightDelta(rangeDeltaKg)}</span>
+              ` : ''}
+            </div>
+            ${weightChartInner}
+          </div>
+
+          <!-- Average Macro Split -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-semibold">Average Macro Split (${daysCount}-Day)</h2>
+            <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--card-border)]">
+              <div style="width:${pPct}%;background-color:var(--chart-1);" title="Protein ${pPct}%"></div>
+              <div style="width:${cPct}%;background-color:var(--chart-2);" title="Carbs ${cPct}%"></div>
+              <div style="width:${fPct}%;background-color:var(--chart-3);" title="Fat ${fPct}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-xs pt-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:var(--chart-1);"></span>
+                <div class="tabular"><span class="font-semibold">Protein</span> <span class="text-[var(--muted-foreground)] block sm:inline">${avgP}g (${pPct}%)</span></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:var(--chart-2);"></span>
+                <div class="tabular"><span class="font-semibold">Carbs</span> <span class="text-[var(--muted-foreground)] block sm:inline">${avgC}g (${cPct}%)</span></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:var(--chart-3);"></span>
+                <div class="tabular"><span class="font-semibold">Fat</span> <span class="text-[var(--muted-foreground)] block sm:inline">${avgF}g (${fPct}%)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Day-by-Day Table -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--card-border)]">
+              <h2 class="text-sm font-semibold">Daily Breakdown</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead>
+                  <tr class="text-[var(--muted-foreground)] border-b border-[var(--card-border)]">
+                    <th class="py-2.5 px-4 font-medium">Date</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Calories</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Protein</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Carbs</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Fat</th>
+                    <th class="py-2.5 px-3 font-medium text-right">Weight</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Water</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${days.slice().reverse().map(d => {
+                    const over = d.cal > goalCal;
+                    return `
+                      <tr class="interactive-row border-b border-[var(--card-border)] last:border-b-0 cursor-pointer" data-jump-date="${d.key}">
+                        <td class="py-2.5 px-4 font-medium whitespace-nowrap">${formatDateLabel(d.key)}</td>
+                        <td class="py-2.5 px-3 text-right tabular font-semibold ${d.cal === 0 ? 'text-[var(--muted-foreground)]' : over ? 'text-[var(--error)]' : ''}">${d.cal === 0 ? '—' : `${d.cal.toLocaleString()} kcal`}</td>
+                        <td class="py-2.5 px-3 text-right tabular">${d.cal === 0 ? '—' : `${d.protein}g`}</td>
+                        <td class="py-2.5 px-3 text-right tabular">${d.cal === 0 ? '—' : `${d.carbs}g`}</td>
+                        <td class="py-2.5 px-3 text-right tabular">${d.cal === 0 ? '—' : `${d.fat}g`}</td>
+                        <td class="py-2.5 px-3 text-right tabular ${d.weightKg != null ? 'text-[var(--foreground)] font-medium' : 'text-[var(--muted-foreground)]'}">${d.weightKg != null ? formatWeight(d.weightKg) : '—'}</td>
+                        <td class="py-2.5 px-4 text-right tabular text-[var(--muted-foreground)]">${d.water > 0 ? `${(d.water / 1000).toFixed(2)} L` : '—'}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        container.querySelectorAll('[data-range]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.trendRange = Number(btn.dataset.range);
+            renderTrendsView();
+          });
+        });
+
+        container.querySelectorAll('[data-jump-date]').forEach(el => {
+          el.addEventListener('click', () => {
+            ui.dateKey = el.dataset.jumpDate;
+            ui.tab = 'log';
+            renderAll();
+          });
+        });
+      }
+
+      // --- View: Goals & Settings ---
+      function calculateTDEE(p) {
+        // Mifflin-St Jeor equation
+        const base = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161);
+        return Math.round(base * p.activity);
+      }
+
+      function renderGoalsView() {
+        const container = document.getElementById('view-goals');
+        const g = state.goals;
+        const p = state.profile;
+        const isImp = p.units === 'imperial';
+
+        const weightDisplay = isImp ? round1(p.weightKg * 2.20462) : round1(p.weightKg);
+        const totalIn = p.heightCm / 2.54;
+        const ft = Math.floor(totalIn / 12);
+        const inches = Math.round(totalIn % 12);
+
+        const tdee = calculateTDEE(p);
+        const suggestedCal = Math.max(1200, Math.round((tdee + Number(p.pace)) / 10) * 10);
+
+        const macroKcal = g.protein * 4 + g.carbs * 4 + g.fat * 9;
+        const pPct = macroKcal ? Math.round((g.protein * 4 / macroKcal) * 100) : 0;
+        const cPct = macroKcal ? Math.round((g.carbs * 4 / macroKcal) * 100) : 0;
+        const fPct = Math.max(0, 100 - pPct - cPct);
+
+        container.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Direct Targets Card -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-5">
+              <div>
+                <h2 class="text-sm font-semibold">Daily Targets</h2>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Adjust your calorie budget, macro targets, and hydration goal.</p>
+              </div>
+
+              <div class="space-y-4">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="goal-cal" class="font-medium">Calorie Goal</label>
+                    <span class="font-semibold tabular">${num(g.calories).toLocaleString()} kcal / day</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <input id="goal-cal-range" type="range" min="1200" max="4200" step="25" value="${g.calories}" class="slider flex-1" />
+                    <input id="goal-cal" type="number" min="800" max="8000" step="10" value="${g.calories}" class="field w-24 text-right tabular" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="space-y-1">
+                    <label for="goal-protein" class="text-xs font-medium flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" style="background:var(--chart-1);"></span>Protein (g)
+                    </label>
+                    <input id="goal-protein" type="number" min="0" max="500" value="${g.protein}" class="field w-full tabular" />
+                    <span class="text-xs text-[var(--muted-foreground)] tabular">${pPct}%</span>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="goal-carbs" class="text-xs font-medium flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" style="background:var(--chart-2);"></span>Carbs (g)
+                    </label>
+                    <input id="goal-carbs" type="number" min="0" max="800" value="${g.carbs}" class="field w-full tabular" />
+                    <span class="text-xs text-[var(--muted-foreground)] tabular">${cPct}%</span>
+                  </div>
+                  <div class="space-y-1">
+                    <label for="goal-fat" class="text-xs font-medium flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" style="background:var(--chart-3);"></span>Fat (g)
+                    </label>
+                    <input id="goal-fat" type="number" min="0" max="300" value="${g.fat}" class="field w-full tabular" />
+                    <span class="text-xs text-[var(--muted-foreground)] tabular">${fPct}%</span>
+                  </div>
+                </div>
+
+                <div class="text-xs text-[var(--muted-foreground)] flex items-center justify-between px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+                  <span>Macro energy total</span>
+                  <span class="font-semibold tabular ${Math.abs(macroKcal - g.calories) > 100 ? 'text-[var(--warning)]' : 'text-[var(--foreground)]'}">${num(macroKcal).toLocaleString()} kcal</span>
+                </div>
+
+                <!-- Quick Macro Presets -->
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-macro-preset="balanced" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:bg-[var(--secondary)] transition-colors">Balanced (30/40/30)</button>
+                  <button type="button" data-macro-preset="highprotein" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:bg-[var(--secondary)] transition-colors">High Protein (35/35/30)</button>
+                  <button type="button" data-macro-preset="lowcarb" class="px-2.5 py-1 rounded-md border border-[var(--border)] text-xs hover:bg-[var(--secondary)] transition-colors">Lower Carb (35/25/40)</button>
+                </div>
+
+                <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="goal-water" class="font-medium">Daily Water Goal (ml)</label>
+                    <span class="tabular text-[var(--muted-foreground)]">${(g.waterMl / 1000).toFixed(2)} L (${Math.ceil(g.waterMl / 250)} cups)</span>
+                  </div>
+                  <input id="goal-water" type="number" min="500" max="6000" step="250" value="${g.waterMl}" class="field w-full tabular" />
+                </div>
+
+                <div class="space-y-1.5 pt-2 border-t border-[var(--card-border)]">
+                  <div class="flex items-center justify-between text-xs">
+                    <label for="goal-weight" class="font-medium">Goal Weight (${weightUnit()})</label>
+                    <span class="tabular text-[var(--muted-foreground)]">Current: ${formatWeight(p.weightKg)}</span>
+                  </div>
+                  <input id="goal-weight" type="number" min="20" max="700" step="0.5" value="${g.goalWeightKg > 0 ? kgToDisplay(g.goalWeightKg) : ''}" placeholder="Optional (e.g., ${isImp ? '165' : '75'})" class="field w-full tabular" />
+                </div>
+
+                <button id="btn-save-goals" type="button" class="w-full py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+                  Save Daily Targets
+                </button>
+              </div>
+            </div>
+
+            <!-- TDEE Calculator Card -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 space-y-5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-semibold">Calorie Calculator (Mifflin-St Jeor)</h2>
+                  <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Estimate your maintenance and goal intake.</p>
+                </div>
+                <div class="flex items-center gap-0.5 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)] shrink-0">
+                  <button type="button" data-unit="imperial" class="px-2 py-1 rounded text-xs font-medium ${isImp ? 'bg-[var(--secondary)] font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">US</button>
+                  <button type="button" data-unit="metric" class="px-2 py-1 rounded text-xs font-medium ${!isImp ? 'bg-[var(--secondary)] font-semibold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">Metric</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label for="calc-sex" class="text-xs font-medium">Sex</label>
+                  <select id="calc-sex" class="field w-full">
+                    <option value="male" ${p.sex === 'male' ? 'selected' : ''}>Male</option>
+                    <option value="female" ${p.sex === 'female' ? 'selected' : ''}>Female</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <label for="calc-age" class="text-xs font-medium">Age</label>
+                  <input id="calc-age" type="number" min="15" max="100" value="${p.age}" class="field w-full tabular" />
+                </div>
+                <div class="space-y-1">
+                  <label for="calc-weight" class="text-xs font-medium">Weight (${isImp ? 'lb' : 'kg'})</label>
+                  <input id="calc-weight" type="number" min="30" max="500" step="0.5" value="${weightDisplay}" class="field w-full tabular" />
+                </div>
+                ${isImp ? `
+                  <div class="space-y-1">
+                    <label class="text-xs font-medium">Height (ft / in)</label>
+                    <div class="flex gap-2">
+                      <input id="calc-ft" type="number" min="3" max="8" value="${ft}" class="field w-1/2 tabular" aria-label="Feet" />
+                      <input id="calc-in" type="number" min="0" max="11" value="${inches}" class="field w-1/2 tabular" aria-label="Inches" />
+                    </div>
+                  </div>
+                ` : `
+                  <div class="space-y-1">
+                    <label for="calc-cm" class="text-xs font-medium">Height (cm)</label>
+                    <input id="calc-cm" type="number" min="100" max="240" value="${Math.round(p.heightCm)}" class="field w-full tabular" />
+                  </div>
+                `}
+              </div>
+
+              <div class="space-y-1">
+                <label for="calc-activity" class="text-xs font-medium">Activity Level</label>
+                <select id="calc-activity" class="field w-full">
+                  <option value="1.2" ${p.activity == 1.2 ? 'selected' : ''}>Sedentary (desk job, little exercise)</option>
+                  <option value="1.375" ${p.activity == 1.375 ? 'selected' : ''}>Lightly active (1–3 workouts/week)</option>
+                  <option value="1.55" ${p.activity == 1.55 ? 'selected' : ''}>Moderately active (3–5 workouts/week)</option>
+                  <option value="1.725" ${p.activity == 1.725 ? 'selected' : ''}>Very active (6–7 hard workouts/week)</option>
+                  <option value="1.9" ${p.activity == 1.9 ? 'selected' : ''}>Athlete / physical job</option>
+                </select>
+              </div>
+
+              <div class="space-y-1">
+                <label for="calc-pace" class="text-xs font-medium">Weekly Goal</label>
+                <select id="calc-pace" class="field w-full">
+                  <option value="-500" ${p.pace == -500 ? 'selected' : ''}>Lose ~1 lb / week (−500 kcal/day)</option>
+                  <option value="-300" ${p.pace == -300 ? 'selected' : ''}>Lose ~0.6 lb / week (−300 kcal/day)</option>
+                  <option value="0" ${p.pace == 0 ? 'selected' : ''}>Maintain weight (0 kcal/day)</option>
+                  <option value="250" ${p.pace == 250 ? 'selected' : ''}>Lean gain (+250 kcal/day)</option>
+                  <option value="500" ${p.pace == 500 ? 'selected' : ''}>Gain ~1 lb / week (+500 kcal/day)</option>
+                </select>
+              </div>
+
+              <div class="rounded-xl p-4 bg-[var(--background)] border border-[var(--card-border)] flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Estimated Maintenance: <span class="tabular font-medium text-[var(--foreground)]">${tdee.toLocaleString()} kcal</span></div>
+                  <div class="text-lg font-bold tabular mt-0.5">${suggestedCal.toLocaleString()} <span class="text-xs font-normal text-[var(--muted-foreground)]">kcal / day recommended</span></div>
+                </div>
+                <button id="btn-apply-calc" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 shrink-0">
+                  Apply Goal
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Management Card -->
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-0.5">
+              <h2 class="text-sm font-semibold">Your Data</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">Stored locally in your browser. Export a backup or reset anytime.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-export" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors">Export JSON</button>
+              <button id="btn-reset-demo" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors">Reset Sample Data</button>
+              <button id="btn-clear-all" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--error)] border border-[var(--border)] hover:bg-[var(--secondary)] transition-colors">Clear All Logs</button>
+            </div>
+          </div>
+        `;
+
+        // Sync range <-> number input
+        const calRange = document.getElementById('goal-cal-range');
+        const calInput = document.getElementById('goal-cal');
+        calRange.addEventListener('input', () => { calInput.value = calRange.value; });
+        calInput.addEventListener('input', () => {
+          const v = Number(calInput.value);
+          if (v >= 1200 && v <= 4200) calRange.value = v;
+        });
+
+        // Macro preset buttons
+        container.querySelectorAll('[data-macro-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cals = Number(calInput.value) || g.calories;
+            const map = {
+              balanced:    [0.30, 0.40, 0.30],
+              highprotein: [0.35, 0.35, 0.30],
+              lowcarb:     [0.35, 0.25, 0.40]
+            };
+            const [pr, cr, fr] = map[btn.dataset.macroPreset];
+            document.getElementById('goal-protein').value = Math.round((cals * pr) / 4);
+            document.getElementById('goal-carbs').value = Math.round((cals * cr) / 4);
+            document.getElementById('goal-fat').value = Math.round((cals * fr) / 9);
+          });
+        });
+
+        document.getElementById('btn-save-goals').addEventListener('click', () => {
+          state.goals.calories = Math.max(800, num(calInput.value) || 2000);
+          state.goals.protein = Math.max(0, num(document.getElementById('goal-protein').value));
+          state.goals.carbs = Math.max(0, num(document.getElementById('goal-carbs').value));
+          state.goals.fat = Math.max(0, num(document.getElementById('goal-fat').value));
+          state.goals.waterMl = Math.max(250, num(document.getElementById('goal-water').value) || 2500);
+          const gwRaw = document.getElementById('goal-weight').value.trim();
+          state.goals.goalWeightKg = gwRaw ? (displayToKg(gwRaw) || null) : null;
+          saveState();
+          renderGoalsView();
+          showToast('Daily targets saved');
+        });
+
+        // Unit toggle
+        container.querySelectorAll('[data-unit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            readCalcInputs();
+            state.profile.units = btn.dataset.unit;
+            saveState();
+            renderGoalsView();
+          });
+        });
+
+        function readCalcInputs() {
+          const pr = state.profile;
+          pr.sex = document.getElementById('calc-sex').value;
+          pr.age = Math.max(15, Math.min(100, Number(document.getElementById('calc-age').value) || 30));
+          const w = Number(document.getElementById('calc-weight').value);
+          if (w > 0) pr.weightKg = pr.units === 'imperial' ? w / 2.20462 : w;
+          if (pr.units === 'imperial') {
+            const ftV = Number(document.getElementById('calc-ft').value) || 5;
+            const inV = Number(document.getElementById('calc-in').value) || 0;
+            pr.heightCm = (ftV * 12 + inV) * 2.54;
+          } else {
+            const cmV = Number(document.getElementById('calc-cm').value);
+            if (cmV > 0) pr.heightCm = cmV;
+          }
+          pr.activity = Number(document.getElementById('calc-activity').value);
+          pr.pace = Number(document.getElementById('calc-pace').value);
+        }
+
+        ['calc-sex', 'calc-age', 'calc-weight', 'calc-ft', 'calc-in', 'calc-cm', 'calc-activity', 'calc-pace'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('change', () => {
+            readCalcInputs();
+            saveState();
+            renderGoalsView();
+          });
+        });
+
+        document.getElementById('btn-apply-calc').addEventListener('click', () => {
+          readCalcInputs();
+          const newCal = Math.max(1200, Math.round((calculateTDEE(state.profile) + Number(state.profile.pace)) / 10) * 10);
+          state.goals.calories = newCal;
+          state.goals.protein = Math.round((newCal * 0.30) / 4);
+          state.goals.carbs = Math.round((newCal * 0.40) / 4);
+          state.goals.fat = Math.round((newCal * 0.30) / 9);
+          saveState();
+          renderGoalsView();
+          showToast(`Applied ${newCal.toLocaleString()} kcal goal & balanced macros`);
+        });
+
+        document.getElementById('btn-export').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `daily-backup-${toDateKey(new Date())}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('Exported JSON backup');
+        });
+
+        document.getElementById('btn-reset-demo').addEventListener('click', () => {
+          openConfirm('Reset sample data?', 'This replaces your current logs and custom foods with the default sample week.', () => {
+            state = buildSeedState();
+            saveState();
+            renderAll();
+            showToast('Sample data restored');
+          }, 'Reset');
+        });
+
+        document.getElementById('btn-clear-all').addEventListener('click', () => {
+          openConfirm('Clear all logs?', 'Every daily food entry, weight entry, and hydration record will be removed. Your goals and custom foods stay intact.', () => {
+            state.logs = {};
+            state.weights = {};
+            saveState();
+            renderAll();
+            showToast('All logs cleared');
+          }, 'Clear Logs');
+        });
+      }
+
+      // --- Mutations with Undo ---
+      function deleteEntry(entryId) {
+        const log = getDayLog();
+        const idx = log.entries.findIndex(e => e.id === entryId);
+        if (idx === -1) return;
+        const [removed] = log.entries.splice(idx, 1);
+        const dayKeySnapshot = ui.dateKey;
+        saveState();
+        renderAll();
+        showToast(`Removed ${removed.name}`, 'Undo', () => {
+          const targetLog = getDayLog(dayKeySnapshot);
+          targetLog.entries.splice(Math.min(idx, targetLog.entries.length), 0, removed);
+          saveState();
+          renderAll();
+        });
+      }
+
+      // --- Food Modal (Search / Quick Add / Edit / Recent) ---
+      function openFoodModal({ meal = suggestDefaultMeal(), mode = 'search', selectedFood = null } = {}) {
+        ui.modal = {
+          mode,
+          meal,
+          search: '',
+          category: 'All',
+          selectedFood,
+          servings: 1,
+          editingEntryId: null
+        };
+        document.getElementById('food-modal-title').textContent = 'Add Food';
+        document.getElementById('food-modal-tabs').classList.remove('hidden');
+        const m = document.getElementById('food-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        renderFoodModal();
+      }
+
+      function openEditEntryModal(entryId) {
+        const log = getDayLog();
+        const entry = log.entries.find(e => e.id === entryId);
+        if (!entry) return;
+        ui.modal = {
+          mode: 'edit',
+          meal: entry.meal,
+          search: '',
+          category: 'All',
+          selectedFood: {
+            id: entry.foodId,
+            name: entry.name,
+            serving: entry.serving || '1 serving',
+            cal: entry.baseCal ?? (entry.cal / (entry.servings || 1)),
+            protein: entry.baseProtein ?? (entry.protein / (entry.servings || 1)),
+            carbs: entry.baseCarbs ?? (entry.carbs / (entry.servings || 1)),
+            fat: entry.baseFat ?? (entry.fat / (entry.servings || 1))
+          },
+          servings: entry.servings || 1,
+          editingEntryId: entry.id
+        };
+        document.getElementById('food-modal-title').textContent = 'Edit Food Entry';
+        document.getElementById('food-modal-tabs').classList.add('hidden');
+        const m = document.getElementById('food-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        renderFoodModal();
+      }
+
+      function closeFoodModal() {
+        const m = document.getElementById('food-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function renderFoodModal() {
+        const body = document.getElementById('food-modal-body');
+        const mod = ui.modal;
+
+        // Highlight active modal tab
+        document.querySelectorAll('[data-mtab]').forEach(btn => {
+          const active = btn.dataset.mtab === mod.mode;
+          btn.className = active
+            ? 'px-3 py-1 rounded-md text-xs font-semibold whitespace-nowrap bg-[var(--secondary)] text-[var(--foreground)]'
+            : 'px-3 py-1 rounded-md text-xs font-medium whitespace-nowrap text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+        });
+
+        const mealSelectOpts = MEALS.map(m => `<option value="${m.id}" ${mod.meal === m.id ? 'selected' : ''}>${m.label}</option>`).join('');
+
+        // Selected food / Edit detail screen
+        if ((mod.mode === 'search' || mod.mode === 'recent' || mod.mode === 'edit') && mod.selectedFood) {
+          const f = mod.selectedFood;
+          const srv = Math.max(0.1, Number(mod.servings) || 1);
+          const previewCal = Math.round(f.cal * srv);
+          const previewP = round1(f.protein * srv);
+          const previewC = round1(f.carbs * srv);
+          const previewF = round1(f.fat * srv);
+
+          body.innerHTML = `
+            <div class="space-y-4">
+              ${mod.mode !== 'edit' ? `
+                <button type="button" id="modal-back-btn" class="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="m15 18-6-6 6-6"/></svg>
+                  Back to list
+                </button>
+              ` : ''}
+
+              <div>
+                <h3 class="text-base font-semibold">${escapeHtml(f.name)}</h3>
+                <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Per serving: ${escapeHtml(f.serving)} (${num(f.cal)} kcal)</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label for="mod-servings" class="text-xs font-medium">Servings</label>
+                  <input id="mod-servings" type="number" min="0.1" max="50" step="0.25" value="${srv}" class="field w-full tabular" />
+                </div>
+                <div class="space-y-1">
+                  <label for="mod-meal" class="text-xs font-medium">Meal</label>
+                  <select id="mod-meal" class="field w-full">${mealSelectOpts}</select>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                ${[0.5, 0.75, 1, 1.5, 2, 3].map(v => `
+                  <button type="button" data-qserv="${v}" class="px-2.5 py-1 rounded-md text-xs font-medium border tabular ${Number(srv) === v ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'border-[var(--border)] hover:bg-[var(--secondary)]'}">${v}×</button>
+                `).join('')}
+              </div>
+
+              <div class="grid grid-cols-4 gap-2 p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-center">
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Calories</div>
+                  <div id="pv-cal" class="text-base font-bold tabular">${previewCal}</div>
+                </div>
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Protein</div>
+                  <div id="pv-p" class="text-base font-semibold tabular" style="color:var(--chart-1);">${previewP}g</div>
+                </div>
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Carbs</div>
+                  <div id="pv-c" class="text-base font-semibold tabular" style="color:var(--chart-2);">${previewC}g</div>
+                </div>
+                <div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Fat</div>
+                  <div id="pv-f" class="text-base font-semibold tabular" style="color:var(--chart-3);">${previewF}g</div>
+                </div>
+              </div>
+
+              <button id="mod-confirm-add" type="button" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+                ${mod.mode === 'edit' ? 'Save Changes' : `Add to ${MEALS.find(m => m.id === mod.meal).label}`}
+              </button>
+            </div>
+          `;
+
+          const backBtn = document.getElementById('modal-back-btn');
+          if (backBtn) {
+            backBtn.addEventListener('click', () => {
+              mod.selectedFood = null;
+              renderFoodModal();
+            });
+          }
+
+          const srvInput = document.getElementById('mod-servings');
+          const mealSel = document.getElementById('mod-meal');
+          const updatePreview = () => {
+            const s = Math.max(0.1, Number(srvInput.value) || 0.1);
+            mod.servings = s;
+            document.getElementById('pv-cal').textContent = Math.round(f.cal * s);
+            document.getElementById('pv-p').textContent = `${round1(f.protein * s)}g`;
+            document.getElementById('pv-c').textContent = `${round1(f.carbs * s)}g`;
+            document.getElementById('pv-f').textContent = `${round1(f.fat * s)}g`;
+          };
+          srvInput.addEventListener('input', updatePreview);
+          mealSel.addEventListener('change', () => {
+            mod.meal = mealSel.value;
+            if (mod.mode !== 'edit') {
+              document.getElementById('mod-confirm-add').textContent = `Add to ${MEALS.find(m => m.id === mod.meal).label}`;
+            }
+          });
+          body.querySelectorAll('[data-qserv]').forEach(b => {
+            b.addEventListener('click', () => {
+              mod.servings = Number(b.dataset.qserv);
+              renderFoodModal();
+            });
+          });
+
+          document.getElementById('mod-confirm-add').addEventListener('click', () => {
+            const s = Math.max(0.1, Number(srvInput.value) || 1);
+            const mealId = mealSel.value;
+            const log = getDayLog();
+            if (mod.mode === 'edit' && mod.editingEntryId) {
+              const target = log.entries.find(e => e.id === mod.editingEntryId);
+              if (target) {
+                target.meal = mealId;
+                target.servings = s;
+                target.cal = Math.round(f.cal * s);
+                target.protein = round1(f.protein * s);
+                target.carbs = round1(f.carbs * s);
+                target.fat = round1(f.fat * s);
+              }
+              showToast(`Updated ${f.name}`);
+            } else {
+              log.entries.push({
+                id: uid('entry'),
+                foodId: f.id,
+                name: f.name,
+                serving: f.serving,
+                servings: s,
+                meal: mealId,
+                cal: Math.round(f.cal * s),
+                protein: round1(f.protein * s),
+                carbs: round1(f.carbs * s),
+                fat: round1(f.fat * s),
+                baseCal: f.cal,
+                baseProtein: f.protein,
+                baseCarbs: f.carbs,
+                baseFat: f.fat
+              });
+              showToast(`Added ${f.name} to ${MEALS.find(m => m.id === mealId).label}`);
+            }
+            saveState();
+            closeFoodModal();
+            renderAll();
+          });
+          return;
+        }
+
+        // Quick / Custom Food Form
+        if (mod.mode === 'quick') {
+          body.innerHTML = `
+            <form id="quick-food-form" class="space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1 sm:col-span-2">
+                  <label for="qf-name" class="text-xs font-medium">Food Name</label>
+                  <input id="qf-name" type="text" placeholder="e.g., Homemade Chili, Quick Snack" class="field w-full" required />
+                </div>
+                <div class="space-y-1">
+                  <label for="qf-meal" class="text-xs font-medium">Meal</label>
+                  <select id="qf-meal" class="field w-full">${mealSelectOpts}</select>
+                </div>
+                <div class="space-y-1">
+                  <label for="qf-serving" class="text-xs font-medium">Serving Size</label>
+                  <input id="qf-serving" type="text" placeholder="e.g., 1 bowl, 100 g" value="1 serving" class="field w-full" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="space-y-1">
+                  <label for="qf-cal" class="text-xs font-medium">Calories *</label>
+                  <input id="qf-cal" type="number" min="0" max="5000" step="1" placeholder="250" class="field w-full tabular" required />
+                </div>
+                <div class="space-y-1">
+                  <label for="qf-p" class="text-xs font-medium">Protein (g)</label>
+                  <input id="qf-p" type="number" min="0" max="300" step="0.5" placeholder="0" class="field w-full tabular" />
+                </div>
+                <div class="space-y-1">
+                  <label for="qf-c" class="text-xs font-medium">Carbs (g)</label>
+                  <input id="qf-c" type="number" min="0" max="500" step="0.5" placeholder="0" class="field w-full tabular" />
+                </div>
+                <div class="space-y-1">
+                  <label for="qf-f" class="text-xs font-medium">Fat (g)</label>
+                  <input id="qf-f" type="number" min="0" max="250" step="0.5" placeholder="0" class="field w-full tabular" />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span id="qf-hint">Tip: enter macros to auto-estimate calories.</span>
+                <button id="qf-calc-btn" type="button" class="text-[var(--primary)] font-medium hover:underline">Use 4/4/9 estimate</button>
+              </div>
+
+              <label class="flex items-center gap-2 text-xs cursor-pointer select-none pt-1">
+                <input id="qf-save" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>Save to My Custom Foods for future reuse</span>
+              </label>
+
+              <button type="submit" class="w-full py-2.5 rounded-lg text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+                Add to Log
+              </button>
+            </form>
+          `;
+
+          const calcMacroKcal = () => {
+            const p = Number(document.getElementById('qf-p').value) || 0;
+            const c = Number(document.getElementById('qf-c').value) || 0;
+            const f = Number(document.getElementById('qf-f').value) || 0;
+            return Math.round(p * 4 + c * 4 + f * 9);
+          };
+
+          document.getElementById('qf-calc-btn').addEventListener('click', () => {
+            const est = calcMacroKcal();
+            if (est > 0) document.getElementById('qf-cal').value = est;
+          });
+
+          ['qf-p', 'qf-c', 'qf-f'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+              const est = calcMacroKcal();
+              document.getElementById('qf-hint').textContent = est > 0 ? `Macro estimate: ${est} kcal` : 'Tip: enter macros to auto-estimate calories.';
+            });
+          });
+
+          document.getElementById('quick-food-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('qf-name').value.trim();
+            const mealId = document.getElementById('qf-meal').value;
+            const serving = document.getElementById('qf-serving').value.trim() || '1 serving';
+            const cal = Math.max(0, num(document.getElementById('qf-cal').value));
+            const protein = Math.max(0, round1(document.getElementById('qf-p').value));
+            const carbs = Math.max(0, round1(document.getElementById('qf-c').value));
+            const fat = Math.max(0, round1(document.getElementById('qf-f').value));
+            const saveCustom = document.getElementById('qf-save').checked;
+            if (!name) return;
+
+            const foodId = saveCustom ? uid('custom') : uid('quick');
+            if (saveCustom) {
+              state.customFoods.unshift({ id: foodId, name, category: 'Custom', serving, cal, protein, carbs, fat, isCustom: true });
+            }
+            const log = getDayLog();
+            log.entries.push({
+              id: uid('entry'),
+              foodId,
+              name,
+              serving,
+              servings: 1,
+              meal: mealId,
+              cal,
+              protein,
+              carbs,
+              fat,
+              baseCal: cal,
+              baseProtein: protein,
+              baseCarbs: carbs,
+              baseFat: fat
+            });
+            saveState();
+            closeFoodModal();
+            renderAll();
+            showToast(`Added ${name} to ${MEALS.find(m => m.id === mealId).label}`);
+          });
+          setTimeout(() => document.getElementById('qf-name')?.focus(), 40);
+          return;
+        }
+
+        // Recent List
+        if (mod.mode === 'recent') {
+          const recents = getRecentFoods(18);
+          body.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-[var(--muted-foreground)]">Recently logged foods</span>
+              <select id="rec-meal" class="field py-1 px-2 text-xs">${mealSelectOpts}</select>
+            </div>
+            <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-xl overflow-hidden">
+              ${recents.length ? recents.map((f, idx) => `
+                <button type="button" data-pick-rec="${idx}" class="interactive-row w-full text-left flex items-center justify-between gap-3 px-3.5 py-2.5">
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium truncate">${escapeHtml(f.name)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] tabular">${escapeHtml(f.serving)} · P ${f.protein}g · C ${f.carbs}g · F ${f.fat}g</div>
+                  </div>
+                  <span class="text-xs font-semibold tabular shrink-0">${num(f.cal)} kcal</span>
+                </button>
+              `).join('') : `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">No recent foods yet.</div>`}
+            </div>
+          `;
+          document.getElementById('rec-meal').addEventListener('change', (e) => { mod.meal = e.target.value; });
+          body.querySelectorAll('[data-pick-rec]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              mod.selectedFood = recents[Number(btn.dataset.pickRec)];
+              mod.servings = 1;
+              renderFoodModal();
+            });
+          });
+          return;
+        }
+
+        // Default: Search Database List
+        const q = mod.search.trim().toLowerCase();
+        const filtered = getAllFoods().filter(f => !q || f.name.toLowerCase().includes(q) || (f.category || '').toLowerCase().includes(q));
+        body.innerHTML = `
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="relative flex-1">
+              <svg viewBox="0 0 24 24" fill="none" stroke="var(--muted-foreground)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;position:absolute;left:11px;top:50%;transform:translateY(-50%);pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="mod-search-input" type="search" value="${escapeHtml(mod.search)}" placeholder="Search foods..." class="field w-full pl-9" />
+            </div>
+            <select id="mod-meal-pick" class="field sm:w-36" aria-label="Target meal">${mealSelectOpts}</select>
+          </div>
+          <div class="divide-y divide-[var(--card-border)] border border-[var(--card-border)] rounded-xl overflow-hidden">
+            ${filtered.slice(0, 30).map(f => `
+              <button type="button" data-pick-food="${f.id}" class="interactive-row w-full text-left flex items-center justify-between gap-3 px-3.5 py-2.5">
+                <div class="min-w-0">
+                  <div class="text-sm font-medium truncate flex items-center gap-1.5">
+                    <span>${escapeHtml(f.name)}</span>
+                    ${f.isCustom ? `<span class="text-xs px-1.5 rounded tint-primary text-[var(--primary)]">Custom</span>` : ''}
+                  </div>
+                  <div class="text-xs text-[var(--muted-foreground)] tabular">${escapeHtml(f.serving)} · P ${round1(f.protein)}g · C ${round1(f.carbs)}g · F ${round1(f.fat)}g</div>
+                </div>
+                <span class="text-xs font-semibold tabular shrink-0">${num(f.cal)} kcal</span>
+              </button>
+            `).join('') || `<div class="p-6 text-center text-xs text-[var(--muted-foreground)] space-y-2"><p>No match found for "${escapeHtml(mod.search)}".</p><button type="button" id="mod-switch-quick" class="font-semibold text-[var(--primary)] hover:underline">Add it as a custom food</button></div>`}
+          </div>
+        `;
+
+        const sInput = document.getElementById('mod-search-input');
+        sInput.addEventListener('input', (e) => {
+          mod.search = e.target.value;
+          const pos = e.target.selectionStart;
+          renderFoodModal();
+          const ni = document.getElementById('mod-search-input');
+          if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+        });
+        document.getElementById('mod-meal-pick').addEventListener('change', (e) => { mod.meal = e.target.value; });
+        body.querySelectorAll('[data-pick-food]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            mod.selectedFood = getAllFoods().find(x => x.id === btn.dataset.pickFood);
+            mod.servings = 1;
+            renderFoodModal();
+          });
+        });
+        const sq = document.getElementById('mod-switch-quick');
+        if (sq) {
+          sq.addEventListener('click', () => {
+            mod.mode = 'quick';
+            renderFoodModal();
+          });
+        }
+        if (!mod.search) setTimeout(() => sInput.focus(), 40);
+      }
+
+      // --- Render Orchestrator ---
+      function renderAll() {
+        renderHeader();
+        if (ui.tab === 'log') renderLogView();
+        else if (ui.tab === 'foods') renderFoodsView();
+        else if (ui.tab === 'trends') renderTrendsView();
+        else if (ui.tab === 'goals') renderGoalsView();
+      }
+
+      // --- Global Event Listeners ---
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.tab = btn.dataset.tab;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-prev-day').addEventListener('click', () => {
+        ui.dateKey = addDays(ui.dateKey, -1);
+        renderAll();
+      });
+      document.getElementById('btn-next-day').addEventListener('click', () => {
+        ui.dateKey = addDays(ui.dateKey, 1);
+        renderAll();
+      });
+      document.getElementById('btn-today-label').addEventListener('click', () => {
+        ui.dateKey = toDateKey(new Date());
+        renderAll();
+      });
+      document.getElementById('btn-header-add').addEventListener('click', () => {
+        openFoodModal({ meal: suggestDefaultMeal(), mode: 'search' });
+      });
+
+      document.getElementById('food-modal-close').addEventListener('click', closeFoodModal);
+      document.getElementById('food-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'food-modal') closeFoodModal();
+      });
+      document.querySelectorAll('[data-mtab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.modal.mode = btn.dataset.mtab;
+          ui.modal.selectedFood = null;
+          renderFoodModal();
+        });
+      });
+
+      // Keyboard shortcuts
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeFoodModal();
+          closeConfirm();
+          return;
+        }
+        const tag = (document.activeElement?.tagName || '').toLowerCase();
+        if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+          e.preventDefault();
+          openFoodModal({ meal: suggestDefaultMeal(), mode: 'search' });
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
